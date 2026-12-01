@@ -61,4 +61,12 @@ describe('Explore Game: State Helper Tests', () => {
 
         await expect(fetchGameState(undefined)).rejects.toThrow();
     });
+
+    it('Should reject when the game state JSON does not match the schema.', async () => {
+        getParticipantInfo.mockResolvedValue(participantInfo({
+            ExploreGameState: JSON.stringify({ spent: 0 })
+        }));
+
+        await expect(fetchGameState(undefined)).rejects.toThrow();
+    });
 });

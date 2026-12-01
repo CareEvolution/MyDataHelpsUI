@@ -3,7 +3,7 @@ import Layout from '../../presentational/Layout';
 import Card from '../../presentational/Card';
 import MyDataHelps from '@careevolution/mydatahelps-js';
 import { ExploreGamePlace, ExploreGamePlaceImageColors, ExploreGameState, fetchGameState, fetchPlace, fetchPlaceImage, language, resolvePlaceImageColors } from '../../../helpers';
-import { Button, LoadingIndicator, NavigationBar, TextBlock } from '../../presentational';
+import { Button, LoadingIndicator, NavigationBar, TextBlock, UnstyledButton } from '../../presentational';
 import './ExploreGameRevealView.css';
 import { FontAwesomeSvgIcon } from 'react-fontawesome-svg-icon';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -114,13 +114,13 @@ export default function ExploreGameRevealView(props: ExploreGameRevealViewProps)
         flex={true}
         innerRef={props.innerRef}>
         <div className="mdhui-explore-game-reveal-content">
-            <img className="mdhui-explore-game-reveal-background" src={imageUrl} alt="" aria-hidden="true" />
+            <img className="mdhui-explore-game-reveal-background" src={imageUrl} alt={place.altText} />
             <NavigationBar
                 backgroundColor={'transparent'}
                 navigationBarRight={
-                    <div className="mdhui-explore-game-reveal-close-button-wrapper">
-                        <div className="mdhui-explore-game-reveal-close-button" onClick={dismiss}><FontAwesomeSvgIcon icon={faXmark} /></div>
-                    </div>
+                    <UnstyledButton className="mdhui-explore-game-reveal-close-button-wrapper" onClick={dismiss}>
+                        <div className="mdhui-explore-game-reveal-close-button"><FontAwesomeSvgIcon icon={faXmark} /></div>
+                    </UnstyledButton>
                 }
             />
             <Card className="mdhui-explore-game-reveal-card">

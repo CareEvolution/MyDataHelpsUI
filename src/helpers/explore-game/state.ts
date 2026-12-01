@@ -1,12 +1,16 @@
 import MyDataHelps from '@careevolution/mydatahelps-js';
 
-export interface ExploreGameState {
-    spent: number;
-    unlocked: string[];
-}
+import { z } from 'zod';
+
+export const exploreGameStateSchema = z.object({
+    spent: z.number(),
+    unlocked: z.array(z.string())
+});
+
+export type ExploreGameState = z.infer<typeof exploreGameStateSchema>;
 
 export async function fetchGameState(customFieldName: string | undefined): Promise<ExploreGameState | undefined> {
     const participantInfo = await MyDataHelps.getParticipantInfo();
     const gameStateJson = participantInfo.customFields[customFieldName ?? 'ExploreGameState'];
-    return gameStateJson ? JSON.parse(gameStateJson) as ExploreGameState : undefined;
+    return gameStateJson ? exploreGameStateSchema.parse(JSON.parse(gameStateJson)) : undefined;
 }

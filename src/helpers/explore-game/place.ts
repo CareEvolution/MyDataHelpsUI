@@ -1,12 +1,16 @@
-export interface ExploreGamePlace {
-    id: string;
-    category: string;
-    hint: string;
-    name: string;
-    location: string;
-    fact: string;
-    altText: string;
-}
+import { z } from 'zod';
+
+export const exploreGamePlaceSchema = z.object({
+    id: z.string(),
+    category: z.string(),
+    hint: z.string(),
+    name: z.string(),
+    location: z.string(),
+    fact: z.string(),
+    altText: z.string()
+});
+
+export type ExploreGamePlace = z.infer<typeof exploreGamePlaceSchema>;
 
 export type ExploreGamePlaceImageColors = {
     backgroundColor: string;
@@ -29,7 +33,7 @@ export async function fetchPlace(placeId: string, signal?: AbortSignal): Promise
     if (!response.ok) {
         throw new Error(`Failed to fetch place: ${placeId} - ${response.status} ${response.statusText}`);
     }
-    return await response.json();
+    return exploreGamePlaceSchema.parse(await response.json());
 }
 
 export async function fetchPlaceImage(placeId: string, signal?: AbortSignal): Promise<Blob> {

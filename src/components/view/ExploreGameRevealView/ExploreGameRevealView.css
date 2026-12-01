@@ -99,7 +99,7 @@
     margin: 8px 16px;
 }
 
-.mdhui-explore-game-reveal-close-button-wrapper {
+.mdhui-explore-game-reveal-close-button-wrapper.mdhui-unstyled-button {
     display: flex;
     align-items: center;
     justify-content: center;

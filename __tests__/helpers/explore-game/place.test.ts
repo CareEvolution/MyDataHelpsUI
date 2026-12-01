@@ -13,7 +13,15 @@ describe('Explore Game: Place Helper Tests', () => {
 
     describe('fetchPlace', () => {
         it('Should fetch the place by ID.', async () => {
-            const responsePlace = { id: 'valid-place' } as ExploreGamePlace;
+            const responsePlace: ExploreGamePlace = {
+                id: 'valid-place',
+                category: 'category',
+                hint: 'hint',
+                name: 'name',
+                location: 'location',
+                fact: 'fact',
+                altText: 'alt text'
+            };
             global.fetch = jest.fn().mockResolvedValue({
                 ok: true,
                 json: jest.fn().mockResolvedValue(responsePlace)
@@ -23,11 +31,20 @@ describe('Explore Game: Place Helper Tests', () => {
 
             const place = await fetchPlace('valid-place', signal);
 
-            expect(place).toBe(responsePlace);
+            expect(place).toEqual(responsePlace);
             expect(global.fetch).toHaveBeenCalledWith(
                 expect.stringMatching(/\/places\/valid-place\/spec\.json\?cacheBust=/),
                 expect.objectContaining({ method: 'GET', headers: { 'Accept': 'application/json' }, signal })
             );
+        });
+
+        it('Should reject place data that does not match the schema.', async () => {
+            global.fetch = jest.fn().mockResolvedValue({
+                ok: true,
+                json: jest.fn().mockResolvedValue({ id: 'invalid-place' })
+            });
+
+            await expect(fetchPlace('invalid-place')).rejects.toThrow();
         });
 
         it("Should throw an error if the fetch response is not ok.", async () => {
