@@ -15,16 +15,26 @@ const meta: Meta<React.ComponentProps<typeof Goal>> = {
 };
 export default meta;
 
-type GoalDefaultStoryArgs = React.ComponentProps<typeof Goal> & {
+type GoalDefaultStoryArgs = Omit<React.ComponentProps<typeof Goal>, 'progressImage'> & {
     colorScheme: 'auto' | 'light' | 'dark';
     iconType: 'default' | 'custom';
     parentCursor: 'default' | 'pointer' | 'crosshair';
+    progressDisplay: 'segments' | 'image';
+    imageSrc: string;
+    imageAlt: string;
+    imagePosition: number;
+    imageCompleteText: string;
 };
 
 export const Default: StoryObj<GoalDefaultStoryArgs> = {
     args: {
         colorScheme: 'auto',
         variant: 'default' as any,
+        progressDisplay: 'segments',
+        imageSrc: '',
+        imageAlt: '',
+        imagePosition: 50,
+        imageCompleteText: '',
         previewState: 'complete',
         label: 'Days Wearing Fitness Tracker',
         description: 'Here is a description about days wearing a fitness tracker.',
@@ -49,8 +59,35 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         variant: {
             name: 'variant',
             control: 'radio',
-            options: ['default', 'verbose', 'compact'],
+            options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
+        },
+        progressDisplay: {
+            name: 'progress display',
+            control: 'radio',
+            options: ['segments', 'image']
+        },
+        imageSrc: {
+            name: 'image source',
+            control: 'text',
+        },
+        imageAlt: {
+            name: 'image description',
+            control: 'text'
+        },
+        imagePosition: {
+            name: 'image position',
+            description: '0 biases toward the top or left, 50 centers, and 100 biases toward the bottom or right.',
+            control: {
+                type: 'range',
+                min: 0,
+                max: 100,
+                step: 1
+            }
+        },
+        imageCompleteText: {
+            name: 'image completion text',
+            control: 'text'
         },
         previewState: {
             name: 'state',
@@ -116,10 +153,17 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         ])
     },
     render: args => {
+        const { progressDisplay, imageSrc, imageAlt, imagePosition, imageCompleteText, ...goalArgs } = args;
         return <Layout colorScheme={args.colorScheme}>
             <div style={{ cursor: args.parentCursor }}>
                 <Goal
-                    {...args}
+                    {...goalArgs}
+                    progressImage={progressDisplay === 'image' ? {
+                        src: imageSrc,
+                        alt: imageAlt,
+                        position: imagePosition,
+                        completeText: imageCompleteText || undefined
+                    } : undefined}
                     icon={args.iconType === 'custom' ? faHeartbeat : undefined}
                 />
             </div>
@@ -315,7 +359,7 @@ export const Tiered: StoryObj<GoalTieredStoryArgs> = {
         variant: {
             name: 'variant',
             control: 'radio',
-            options: ['default', 'verbose', 'compact'],
+            options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
         },
         value: {
@@ -482,7 +526,7 @@ export const Live: StoryObj<GoalLiveStoryArgs> = {
         variant: {
             name: 'variant',
             control: 'radio',
-            options: ['default', 'verbose', 'compact'],
+            options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
         },
         ...argTypesToHide([
