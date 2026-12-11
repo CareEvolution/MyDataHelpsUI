@@ -15,16 +15,22 @@ const meta: Meta<React.ComponentProps<typeof Goal>> = {
 };
 export default meta;
 
-type GoalDefaultStoryArgs = React.ComponentProps<typeof Goal> & {
+type GoalDefaultStoryArgs = Omit<React.ComponentProps<typeof Goal>, 'progressImage'> & {
     colorScheme: 'auto' | 'light' | 'dark';
     iconType: 'default' | 'custom';
     parentCursor: 'default' | 'pointer' | 'crosshair';
+    progressDisplay: 'segments' | 'image';
+    imageSrc: string;
+    imageAlt: string;
 };
 
 export const Default: StoryObj<GoalDefaultStoryArgs> = {
     args: {
         colorScheme: 'auto',
         variant: 'default' as any,
+        progressDisplay: 'segments',
+        imageSrc: '',
+        imageAlt: '',
         previewState: 'complete',
         label: 'Days Wearing Fitness Tracker',
         description: 'Here is a description about days wearing a fitness tracker.',
@@ -51,6 +57,19 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
             control: 'radio',
             options: ['default', 'verbose', 'compact'],
             mapping: { 'default': undefined }
+        },
+        progressDisplay: {
+            name: 'progress display',
+            control: 'radio',
+            options: ['segments', 'image']
+        },
+        imageSrc: {
+            name: 'image source',
+            control: 'text',
+        },
+        imageAlt: {
+            name: 'image description',
+            control: 'text'
         },
         previewState: {
             name: 'state',
@@ -116,10 +135,12 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         ])
     },
     render: args => {
+        const { progressDisplay, imageSrc, imageAlt, ...goalArgs } = args;
         return <Layout colorScheme={args.colorScheme}>
             <div style={{ cursor: args.parentCursor }}>
                 <Goal
-                    {...args}
+                    {...goalArgs}
+                    progressImage={progressDisplay === 'image' ? { src: imageSrc, alt: imageAlt } : undefined}
                     icon={args.iconType === 'custom' ? faHeartbeat : undefined}
                 />
             </div>

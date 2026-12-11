@@ -1,4 +1,4 @@
-﻿import React, { CSSProperties, useContext, useState } from 'react';
+import React, { CSSProperties, useContext, useId, useState } from 'react';
 import './Goal.css';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -37,6 +37,11 @@ export interface GoalTarget {
 export interface GoalProps {
     previewState?: 'loading' | GoalPreviewState;
     variant?: 'verbose' | 'compact';
+    /** Renders image-based pie progress instead of the ring-and-icon display. */
+    progressImage?: {
+        src: string;
+        alt?: string;
+    };
     label: string;
     description?: string;
     targetValue: number | GoalTarget[];
@@ -59,6 +64,8 @@ export default function Goal(props: GoalProps) {
 
     const [loading, setLoading] = useState<boolean>(true);
     const [value, setValue] = useState<number>(0);
+
+    const imageChartClipId = `mdhui-goal-image-${useId().replace(/:/g, '')}`;
 
     useInitializeView(() => {
         setLoading(true);
@@ -167,7 +174,79 @@ export default function Goal(props: GoalProps) {
         data.push({ value: 1, color: i <= scaledNumerator ? onSegmentColor : offSegmentColor });
     }
 
+    const getImageSegmentPath = (index: number, segmentCount: number): string => {
+        const center = 50;
+        const radius = 42;
+
+        if (segmentCount === 1) {
+            return `M ${center} ${center - radius} A ${radius} ${radius} 0 1 1 ${center} ${center + radius} A ${radius} ${radius} 0 1 1 ${center} ${center - radius} Z`;
+        }
+
+        const segmentAngle = 360 / segmentCount;
+        const gapAngle = Math.min(3, segmentAngle * 0.2);
+        const startAngle = -90 + index * segmentAngle + gapAngle / 2;
+        const endAngle = -90 + (index + 1) * segmentAngle - gapAngle / 2;
+        const pointAt = (angle: number) => {
+            const radians = angle * Math.PI / 180;
+            return `${center + radius * Math.cos(radians)} ${center + radius * Math.sin(radians)}`;
+        };
+        const largeArc = endAngle - startAngle > 180 ? 1 : 0;
+
+        return `M ${center} ${center} L ${pointAt(startAngle)} A ${radius} ${radius} 0 ${largeArc} 1 ${pointAt(endAngle)} Z`;
+    };
+
+    const createImageChart = (image: { src: string; alt?: string; }) => {
+        const segmentCount = data.length;
+        const earnedSegmentCount = Math.floor(scaledNumerator);
+
+        const segmentPaths = Array.from({ length: segmentCount }, (_, index) => getImageSegmentPath(index, segmentCount));
+        const earnedCount = Math.max(0, Math.min(earnedSegmentCount, segmentCount));
+
+        return <svg
+            className="mdhui-goal-image-chart"
+            viewBox="0 0 100 100"
+            role={image.alt ? 'img' : undefined}
+            aria-label={image.alt}
+            aria-hidden={image.alt ? undefined : true}
+        >
+            <defs>
+                {segmentPaths.map((path, index) => <clipPath key={index} id={`${imageChartClipId}-segment-${index}`}>
+                    <path d={path} />
+                </clipPath>)}
+            </defs>
+            <circle cx="50" cy="50" r="42" fill={offSegmentColor} />
+            {segmentPaths.slice(0, earnedCount).map((_, index) => <image
+                key={index}
+                className="mdhui-goal-image-segment"
+                href={image.src}
+                x="0" y="0" width="100" height="100"
+                preserveAspectRatio="xMidYMid slice"
+                clipPath={`url(#${imageChartClipId}-segment-${index})`}
+            />)}
+            {segmentCount > 1 && Array.from({ length: segmentCount }, (_, index) => {
+                const radians = (-90 + index * 360 / segmentCount) * Math.PI / 180;
+                return <line
+                    key={index}
+                    x1="50" y1="50"
+                    x2={50 + 42 * Math.cos(radians)}
+                    y2={50 + 42 * Math.sin(radians)}
+                    className="mdhui-goal-image-divider"
+                />;
+            })}
+            <circle
+                className="mdhui-goal-image-outline"
+                cx="50" cy="50" r="47"
+            />
+        </svg>;
+    };
+
     const createChart = (variant?: 'compact') => {
+        if ( props.progressImage?.src ) {
+            return <div className={`mdhui-goal-chart ${variant}`}>
+                {createImageChart(props.progressImage)}
+            </div>;
+        }
+
         return <div className={`mdhui-goal-chart ${variant}`}>
             <ResponsiveContainer>
                 <PieChart>
