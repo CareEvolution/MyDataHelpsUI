@@ -47,4 +47,9 @@ describe('getBackgroundImageProps', () => {
         }).style as any;
         expect(style['--mdhui-background-image-mask']).toBe('none');
     });
+
+    it('skips a mask with no stops', () => {
+        const style = getBackgroundImageProps({ url: 'a.png', mask: { type: 'linear', angle: 90 } as any }).style as any;
+        expect(style['--mdhui-background-image-mask']).toBe('none');
+    });
 });

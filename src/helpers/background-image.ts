@@ -47,7 +47,7 @@ function toCssUrl(url: string): string {
 }
 
 function toCssMask(mask?: OpacityGradient): string {
-    const stops = mask?.stops.filter(stop => Number.isFinite(stop.position) && Number.isFinite(stop.opacity)) ?? [];
+    const stops = mask?.stops?.filter(stop => Number.isFinite(stop.position) && Number.isFinite(stop.opacity)) ?? [];
     if (!mask || mask.type !== "linear" || !Number.isFinite(mask.angle) || stops.length < 2) {
         return "none";
     }
