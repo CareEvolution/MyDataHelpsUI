@@ -4,6 +4,11 @@ import Layout from "../Layout"
 import Card, { CardProps } from "./Card"
 import "./Card.stories.css";
 import { Goal } from '../../container';
+import Section from "../Section";
+import Divider from "../Divider";
+import Title from "../Title";
+import sampleLandscape from "../../../assets/sample-landscape.svg";
+import { OpacityGradient } from "../../../helpers/background-image";
 
 export default {
 	title: "Presentational/Card",
@@ -73,4 +78,48 @@ export const ClickableCard = {
 		onClick: () => console.log("Card Clicked!")
 	},
 	render: render
+};
+
+const fadeFromLeft: OpacityGradient = {
+	type: "linear",
+	angle: 90,
+	stops: [{ position: 25, opacity: 0 }, { position: 65, opacity: 1 }]
+};
+
+export const BackgroundImage = {
+	args: {
+		backgroundImage: { url: sampleLandscape },
+		children: <Action onClick={() => {}} title="Baseline Survey" subtitle="Tap here to start your baseline survey" />
+	},
+	render: render
+};
+
+export const BackgroundImageWithFade = {
+	args: {
+		backgroundImage: { url: sampleLandscape, position: "right center", mask: fadeFromLeft },
+		children: <div style={{ padding: 16 }}>
+			<Title order={2}>2,000 points</Title>
+			<div>Fades into the card color from the left</div>
+		</div>
+	},
+	render: render
+};
+
+const renderSectionWithBackgroundImage = (colorScheme: "light" | "dark") => () => <Layout colorScheme={colorScheme}>
+	<Card>
+		<Section noTopMargin style={{ margin: 0, padding: 16, boxShadow: "none" }} backgroundImage={{ url: sampleLandscape, position: "right center", mask: fadeFromLeft }}>
+			<Title order={2}>2,000 points</Title>
+			<div>Section with a background image inside a card</div>
+		</Section>
+		<Divider />
+		<Action onClick={() => {}} title="Next visit" subtitle="Monday, March 23" />
+	</Card>
+</Layout>;
+
+export const SectionWithBackgroundImage = {
+	render: renderSectionWithBackgroundImage("light")
+};
+
+export const SectionWithBackgroundImageDarkMode = {
+	render: renderSectionWithBackgroundImage("dark")
 };

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fb8e6"/>
+      <stop offset="1" stop-color="#e3f1fb"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5aa7c9"/>
+      <stop offset="1" stop-color="#2f7a9c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" fill="url(#sky)"/>
+  <circle cx="610" cy="110" r="46" fill="#fff6cf"/>
+  <path d="M0 250 L120 150 L230 230 L360 110 L500 240 L620 160 L800 260 L800 400 L0 400 Z" fill="#8aa9a3"/>
+  <path d="M0 290 L150 220 L300 280 L450 210 L600 270 L800 230 L800 400 L0 400 Z" fill="#4f7d6a"/>
+  <rect y="320" width="800" height="80" fill="url(#lake)"/>
+  <path d="M0 330 Q200 315 400 330 T800 330 L800 345 Q600 335 400 345 T0 345 Z" fill="#ffffff" opacity="0.25"/>
+</svg>
