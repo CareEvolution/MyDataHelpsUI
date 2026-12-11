@@ -396,6 +396,7 @@
     "create-report": "PDF-Bericht erstellen",
     "daily": "Täglich",
     "daily-overall-experience": "Tägliches Gesamterlebnis",
+    "day-tracker-summary": "{completed} von {total} Tagen abgeschlossen",
     "days": "Tagen",
     "deep-sleep-time": "Tiefe Schlafzeit",
     "delete": "Löschen",

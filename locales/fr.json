@@ -396,6 +396,7 @@
     "create-report": "Créer un rapport PDF",
     "daily": "Quotidien",
     "daily-overall-experience": "Expérience globale quotidienne",
+    "day-tracker-summary": "{completed} jours terminés sur {total}",
     "days": "jours",
     "deep-sleep-time": "Temps de Sommeil Profond",
     "delete": "Supprimer",

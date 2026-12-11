@@ -396,6 +396,7 @@
     "create-report": "Gumawa ng PDF Report",
     "daily": "Araw-araw",
     "daily-overall-experience": "Pang-araw-araw na Karanasan sa Pangkalahatan",
+    "day-tracker-summary": "{completed} sa {total} araw ang nakumpleto",
     "days": "araw",
     "deep-sleep-time": "Oras ng Deep Sleep",
     "delete": "Burahin",
