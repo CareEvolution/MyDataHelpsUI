@@ -36,7 +36,7 @@ export interface GoalTarget {
 
 export interface GoalProps {
     previewState?: 'loading' | GoalPreviewState;
-    variant?: 'verbose' | 'compact';
+    variant?: 'verbose' | 'compact' | 'chart-only';
     /** Renders image-based pie progress instead of the ring-and-icon display. */
     progressImage?: {
         src: string;
@@ -314,6 +314,12 @@ export default function Goal(props: GoalProps) {
                 {createChart('compact')}
                 {createRatioDisplay('compact')}
             </div>
+        </div>;
+    }
+
+    if (props.variant === 'chart-only') {
+        return <div className="mdhui-goal chart-only" style={props.style} ref={props.innerRef}>
+            {createChart()}
         </div>;
     }
 

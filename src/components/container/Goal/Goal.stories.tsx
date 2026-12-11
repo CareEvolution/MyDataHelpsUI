@@ -55,7 +55,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         variant: {
             name: 'variant',
             control: 'radio',
-            options: ['default', 'verbose', 'compact'],
+            options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
         },
         progressDisplay: {
@@ -336,7 +336,7 @@ export const Tiered: StoryObj<GoalTieredStoryArgs> = {
         variant: {
             name: 'variant',
             control: 'radio',
-            options: ['default', 'verbose', 'compact'],
+            options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
         },
         value: {
@@ -503,7 +503,7 @@ export const Live: StoryObj<GoalLiveStoryArgs> = {
         variant: {
             name: 'variant',
             control: 'radio',
-            options: ['default', 'verbose', 'compact'],
+            options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
         },
         ...argTypesToHide([

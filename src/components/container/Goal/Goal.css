@@ -14,6 +14,10 @@
     justify-content: center;
 }
 
+.mdhui-goal.chart-only {
+    justify-content: center;
+}
+
 .mdhui-goal-chart {
     position: relative;
     height: 80px;
