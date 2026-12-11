@@ -396,6 +396,7 @@
     "create-report": "PDF-rapport maken",
     "daily": "Dagelijks",
     "daily-overall-experience": "Dagelijkse algehele ervaring",
+    "day-tracker-summary": "{completed} van {total} dagen voltooid",
     "days": "dagen",
     "deep-sleep-time": "Diepe Slaaptijd",
     "delete": "Verwijderen",
