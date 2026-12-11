@@ -54,6 +54,24 @@ describe('SurveyDayTracker', () => {
         expect(barStates(container)).toEqual(['complete', 'missed', 'complete', 'future+today', 'future+emphasized', 'future+emphasized']);
     });
 
+    it('queries the elapsed days by inserted date and marks the local day each result was submitted', async () => {
+        querySurveyResultsV2Mock.mockResolvedValueOnce({
+            surveyResults: [
+                { event: '2026-02-01', insertedDate: new Date(2026, 2, 2, 23, 30).toISOString() },
+                { insertedDate: new Date(2026, 2, 4, 8).toISOString() }
+            ]
+        });
+
+        const { container } = await renderTracker(<SurveyDayTracker surveyName="Diary" startDate="2026-03-01" endDate="2026-03-06" dateSource="insertedDate" />);
+
+        expect(querySurveyResultsV2Mock).toHaveBeenCalledWith({
+            surveyName: 'Diary',
+            insertedAfter: new Date(2026, 2, 1).toISOString(),
+            insertedBefore: new Date(2026, 2, 4, 23, 59, 59, 999).toISOString()
+        });
+        expect(barStates(container)).toEqual(['missed', 'complete', 'missed', 'complete+today', 'future', 'future']);
+    });
+
     it('skips the query before the window starts', async () => {
         const { container } = await renderTracker(<SurveyDayTracker surveyName="Diary" startDate="2026-03-10" endDate="2026-03-12" />);
         expect(querySurveyResultsV2Mock).not.toHaveBeenCalled();

@@ -1,2 +1,2 @@
 export { default } from "./SurveyDayTracker";
-export type { SurveyDayTrackerPreviewState, SurveyDayTrackerProps } from "./SurveyDayTracker";
+export type { SurveyDayTrackerDateSource, SurveyDayTrackerPreviewState, SurveyDayTrackerProps } from "./SurveyDayTracker";

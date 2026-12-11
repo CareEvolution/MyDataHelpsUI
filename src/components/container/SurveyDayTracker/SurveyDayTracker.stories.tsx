@@ -13,7 +13,10 @@ import SurveyDayTracker, { SurveyDayTrackerProps } from "./SurveyDayTracker";
 const meta: Meta<typeof SurveyDayTracker> = {
     title: "Container/SurveyDayTracker",
     component: SurveyDayTracker,
-    parameters: { layout: "fullscreen" }
+    parameters: { layout: "fullscreen" },
+    argTypes: {
+        dateSource: { control: "radio", options: ["event", "insertedDate"] }
+    }
 };
 
 export default meta;
