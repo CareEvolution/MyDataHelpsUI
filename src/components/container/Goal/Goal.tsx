@@ -176,26 +176,31 @@ export default function Goal(props: GoalProps) {
 
     const getImageSegmentPath = (index: number, segmentCount: number): string => {
         const center = 50;
-        const radius = 42;
+        const outerRadius = 42;
+        const innerRadius = 3.5;
 
-        if (segmentCount === 1) {
-            return `M ${center} ${center - radius} A ${radius} ${radius} 0 1 1 ${center} ${center + radius} A ${radius} ${radius} 0 1 1 ${center} ${center - radius} Z`;
-        }
-
-        const segmentAngle = 360 / segmentCount;
-        const gapAngle = Math.min(3, segmentAngle * 0.2);
-        const startAngle = -90 + index * segmentAngle + gapAngle / 2;
-        const endAngle = -90 + (index + 1) * segmentAngle - gapAngle / 2;
-        const pointAt = (angle: number) => {
+        const pointAt = (radius: number, angle: number) => {
             const radians = angle * Math.PI / 180;
             return `${center + radius * Math.cos(radians)} ${center + radius * Math.sin(radians)}`;
         };
-        const largeArc = endAngle - startAngle > 180 ? 1 : 0;
 
-        return `M ${center} ${center} L ${pointAt(startAngle)} A ${radius} ${radius} 0 ${largeArc} 1 ${pointAt(endAngle)} Z`;
+        if (segmentCount === 1) {
+            return `M ${pointAt(outerRadius, -90)} A ${outerRadius} ${outerRadius} 0 1 1 ${pointAt(outerRadius, 90)} A ${outerRadius} ${outerRadius} 0 1 1 ${pointAt(outerRadius, -90)} Z M ${pointAt(innerRadius, -90)} A ${innerRadius} ${innerRadius} 0 1 0 ${pointAt(innerRadius, 90)} A ${innerRadius} ${innerRadius} 0 1 0 ${pointAt(innerRadius, -90)} Z`;
+        }
+
+        const segmentAngle = 360 / segmentCount;
+        const startAngle = -90 + index * segmentAngle;
+        const endAngle = -90 + (index + 1) * segmentAngle;
+        const largeArc = segmentAngle > 180 ? 1 : 0;
+
+        return `M ${pointAt(outerRadius, startAngle)} A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${pointAt(outerRadius, endAngle)} L ${pointAt(innerRadius, endAngle)} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${pointAt(innerRadius, startAngle)} Z`;
     };
 
     const createImageChart = (image: { src: string; alt?: string; }) => {
+        const center = 50;
+        const outerRadius = 42;
+        const innerRadius = 3.5;
+
         const segmentCount = data.length;
         const earnedSegmentCount = Math.floor(scaledNumerator);
 
@@ -213,26 +218,42 @@ export default function Goal(props: GoalProps) {
                 {segmentPaths.map((path, index) => <clipPath key={index} id={`${imageChartClipId}-segment-${index}`}>
                     <path d={path} />
                 </clipPath>)}
+                <mask
+                    id={`${imageChartClipId}-dividers`}
+                    x="0" y="0" width="100" height="100"
+                    maskUnits="userSpaceOnUse"
+                    maskContentUnits="userSpaceOnUse"
+                >
+                    <circle cx={center} cy={center} r={outerRadius} fill="white" />
+                    {segmentCount > 1 && Array.from({ length: segmentCount }, (_, index) => {
+                        const radians = (-90 + index * 360 / segmentCount) * Math.PI / 180;
+                        return <line
+                            key={index}
+                            x1={center + innerRadius * Math.cos(radians)}
+                            y1={center + innerRadius * Math.sin(radians)}
+                            x2={center + outerRadius * Math.cos(radians)}
+                            y2={center + outerRadius * Math.sin(radians)}
+                            stroke="black"
+                            strokeWidth={1.5}
+                        />;
+                    })}
+                </mask>
             </defs>
-            <circle cx="50" cy="50" r="42" fill={offSegmentColor} />
-            {segmentPaths.slice(0, earnedCount).map((_, index) => <image
-                key={index}
-                className="mdhui-goal-image-segment"
-                href={image.src}
-                x="0" y="0" width="100" height="100"
-                preserveAspectRatio="xMidYMid slice"
-                clipPath={`url(#${imageChartClipId}-segment-${index})`}
-            />)}
-            {segmentCount > 1 && Array.from({ length: segmentCount }, (_, index) => {
-                const radians = (-90 + index * 360 / segmentCount) * Math.PI / 180;
-                return <line
+            <g mask={`url(#${imageChartClipId}-dividers)`}>
+                {segmentPaths.slice(earnedCount).map((path, index) => <path
+                    key={index + earnedCount}
+                    d={path}
+                    fill={offSegmentColor}
+                />)}
+                {segmentPaths.slice(0, earnedCount).map((_, index) => <image
                     key={index}
-                    x1="50" y1="50"
-                    x2={50 + 42 * Math.cos(radians)}
-                    y2={50 + 42 * Math.sin(radians)}
-                    className="mdhui-goal-image-divider"
-                />;
-            })}
+                    className="mdhui-goal-image-segment"
+                    href={image.src}
+                    x="0" y="0" width="100" height="100"
+                    preserveAspectRatio="xMidYMid slice"
+                    clipPath={`url(#${imageChartClipId}-segment-${index})`}
+                />)}
+            </g>
             <circle
                 className="mdhui-goal-image-outline"
                 cx="50" cy="50" r="47"

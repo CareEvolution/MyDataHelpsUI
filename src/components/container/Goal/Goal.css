@@ -41,16 +41,11 @@
     animation: mdhui-goal-image-reveal 500ms ease-out both;
 }
 
-.mdhui-goal-image-divider {
-    stroke: #fff;
-    stroke-linecap: round;
-    stroke-width: 1.5;
-}
-
 .mdhui-goal-image-outline {
     fill: none;
     stroke: var(--mdhui-text-color-3);
     stroke-dasharray: 5.59 3.36;
+    stroke-dashoffset: 0.84;
     stroke-width: 2;
 }
 
