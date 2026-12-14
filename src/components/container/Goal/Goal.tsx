@@ -396,7 +396,7 @@ function GoalImageChart(props: GoalImageChartProps) {
                     {segmentCount > 1 && Array.from({ length: segmentCount }, (_, index) => {
                         const radians = (-90 + index * 360 / segmentCount) * Math.PI / 180;
                         return <line
-                            key={index}
+                            key={`${image.src}-${index}`}
                             className="mdhui-goal-image-divider"
                             x1={center + innerRadius * Math.cos(radians)}
                             y1={center + innerRadius * Math.sin(radians)}
