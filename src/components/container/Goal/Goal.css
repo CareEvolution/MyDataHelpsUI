@@ -38,7 +38,7 @@
 }
 
 .mdhui-goal-image-segment {
-    animation: mdhui-goal-image-reveal ease-out both;
+    animation: mdhui-goal-image-reveal 1ms steps(1, end) both;
 }
 
 .mdhui-goal-image-chart.completion-timeline .mdhui-goal-image-divider {

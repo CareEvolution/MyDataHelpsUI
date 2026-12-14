@@ -364,7 +364,7 @@ function GoalImageChart(props: GoalImageChartProps) {
         ? 'Progress image unavailable; earned segments are shown in the progress color.'
         : image.alt;
 
-    const segmentRevealDurationMs = 280;
+    const segmentRevealDurationMs = 1;
     const segmentRevealStaggerMs = 70;
     const completionArtworkDelayMs = 80;
     const finalSegmentDelayMs = Math.max(0, earnedCount - 1) * segmentRevealStaggerMs;
