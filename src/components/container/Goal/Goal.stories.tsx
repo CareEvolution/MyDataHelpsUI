@@ -76,7 +76,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
             control: 'text'
         },
         imagePosition: {
-            name: 'image crop position',
+            name: 'image position',
             description: '0 biases toward the top or left, 50 centers, and 100 biases toward the bottom or right.',
             control: {
                 type: 'range',
@@ -86,7 +86,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
             }
         },
         imageCompleteText: {
-            name: 'completion text',
+            name: 'image completion text',
             control: 'text'
         },
         previewState: {
