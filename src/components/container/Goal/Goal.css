@@ -38,21 +38,21 @@
 }
 
 .mdhui-goal-image-segment {
-    animation: mdhui-goal-image-reveal 280ms ease-out both;
+    animation: mdhui-goal-image-reveal ease-out both;
 }
 
-.mdhui-goal-image-chart.completion-transition .mdhui-goal-image-divider {
+.mdhui-goal-image-chart.completion-timeline .mdhui-goal-image-divider {
     animation: mdhui-goal-divider-fade 400ms ease-out both;
 }
 
 .mdhui-goal-image-complete-image.completion-fade-in,
 .mdhui-goal-image-unavailable.completion-fade-in,
 .mdhui-goal-image-outline.complete.early-completion-fade-in {
-    animation: mdhui-goal-completion-fade-in 550ms ease-out 80ms both;
+    animation: mdhui-goal-completion-fade-in 550ms ease-out both;
 }
 
 .mdhui-goal-image-complete-ribbon-content.completion-pop-in {
-    animation: mdhui-goal-ribbon-pop 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 400ms both;
+    animation: mdhui-goal-ribbon-pop 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
     transform-box: fill-box;
     transform-origin: center;
 }
@@ -79,7 +79,7 @@
 .mdhui-goal-image-complete-shimmer.outer {
     stroke-dasharray: 24 271;
     stroke-width: 2.5;
-    animation: mdhui-goal-outer-ring-shimmer 650ms ease-out 80ms both;
+    animation: mdhui-goal-outer-ring-shimmer 650ms ease-out both;
 }
 
 .mdhui-goal-image-complete-shimmer.inner {
@@ -220,19 +220,19 @@
 @media (prefers-reduced-motion: reduce) {
     .mdhui-goal-image-segment {
         animation-delay: 0ms !important;
-        animation-duration: 1ms;
+        animation-duration: 1ms !important;
     }
 
     .mdhui-goal-image-complete-image.completion-fade-in,
     .mdhui-goal-image-unavailable.completion-fade-in,
-    .mdhui-goal-image-chart.completion-transition .mdhui-goal-image-divider,
+    .mdhui-goal-image-chart.completion-timeline .mdhui-goal-image-divider,
     .mdhui-goal-image-outline.complete.early-completion-fade-in,
     .mdhui-goal-image-outline.completion-fade-out,
     .mdhui-goal-image-failed-progress.completion-fade-out,
     .mdhui-goal-image-complete-inner-outline.completion-fade-in,
     .mdhui-goal-image-complete-ribbon-content.completion-pop-in {
-        animation-duration: 1ms;
-        animation-delay: 0ms;
+        animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
     }
 
     .mdhui-goal-image-complete-shimmer {

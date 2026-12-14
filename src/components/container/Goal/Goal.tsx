@@ -286,23 +286,15 @@ interface GoalImageChartProps {
     offSegmentColor: string;
 }
 
-function GoalImageChart({
-                            image,
-                            variant,
-                            segmentCount,
-                            earnedCount,
-                            onSegmentColor,
-                            offSegmentColor
-                        }: GoalImageChartProps) {
+function GoalImageChart(props: GoalImageChartProps) {
+    const { image, variant, segmentCount, earnedCount, onSegmentColor, offSegmentColor } = props;
+
     const [imageDimensions, setImageDimensions] = useState<{ src: string; width: number; height: number }>();
     const [imageLoadError, setImageLoadError] = useState<{ src: string; error: Error }>();
-    const [completedImageReveal, setCompletedImageReveal] = useState<{ key: string; phase: 'preparing' | 'transitioning' | 'complete' }>();
-    const imageChartClipId = `mdhui-goal-image-${useId().replace(/:/g, '')}`;
 
     useEffect(() => {
         setImageDimensions(undefined);
         setImageLoadError(undefined);
-        setCompletedImageReveal(undefined);
 
         let cancelled = false;
         const loadedImage = new Image();
@@ -331,24 +323,9 @@ function GoalImageChart({
         };
     }, [image.src]);
 
-    const allSegmentsEarned = segmentCount > 0 && earnedCount === segmentCount;
-    useEffect(() => {
-        if (!allSegmentsEarned) setCompletedImageReveal(undefined);
-    }, [allSegmentsEarned]);
-
     const center = 50;
     const outerRadius = 42;
     const innerRadius = 3.5;
-    const dimensions = imageDimensions?.src === image.src ? imageDimensions : undefined;
-    const imageFailed = imageLoadError?.src === image.src;
-    const imageReady = !imageFailed && !!dimensions;
-    const requestedPosition = image.position ?? 50;
-    const cropOffset = (Number.isFinite(requestedPosition) ? Math.max(0, Math.min(requestedPosition, 100)) : 50) / 100;
-    const imageScale = dimensions ? Math.max(100 / dimensions.width, 100 / dimensions.height) : 1;
-    const imageWidth = dimensions ? dimensions.width * imageScale : 100;
-    const imageHeight = dimensions ? dimensions.height * imageScale : 100;
-    const imageX = -(imageWidth - 100) * cropOffset;
-    const imageY = -(imageHeight - 100) * cropOffset;
 
     const getImageSegmentPath = (index: number) => {
         const pointAt = (radius: number, angle: number) => {
@@ -368,46 +345,47 @@ function GoalImageChart({
         return `M ${pointAt(outerRadius, startAngle)} A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${pointAt(outerRadius, endAngle)} L ${pointAt(innerRadius, endAngle)} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${pointAt(innerRadius, startAngle)} Z`;
     };
 
+    const dimensions = imageDimensions?.src === image.src ? imageDimensions : undefined;
+    const imageFailed = imageLoadError?.src === image.src;
+    const imageReady = !!dimensions && !imageFailed;
+
+    const requestedPosition = image.position ?? 50;
+    const cropOffset = (Number.isFinite(requestedPosition) ? Math.max(0, Math.min(requestedPosition, 100)) : 50) / 100;
+    const imageScale = dimensions ? Math.max(100 / dimensions.width, 100 / dimensions.height) : 1;
+    const imageWidth = dimensions ? dimensions.width * imageScale : 100;
+    const imageHeight = dimensions ? dimensions.height * imageScale : 100;
+    const imageX = -(imageWidth - 100) * cropOffset;
+    const imageY = -(imageHeight - 100) * cropOffset;
+
     const segmentPaths = Array.from({ length: segmentCount }, (_, index) => getImageSegmentPath(index));
-    const isComplete = allSegmentsEarned && (imageReady || imageFailed);
-    const completionRevealKey = `${image.src}:${segmentCount}`;
-    const completionPhase = completedImageReveal?.key === completionRevealKey ? completedImageReveal.phase : undefined;
-    const isPreparingCompletion = isComplete && completionPhase === 'preparing';
-    const isRevealingCompletion = isComplete && (!completionPhase || isPreparingCompletion);
-    const isTransitioningCompletion = isComplete && completionPhase === 'transitioning';
-    const showCompletion = isComplete && !isRevealingCompletion && !isTransitioningCompletion;
-    const keepOuterCompletionFade = isPreparingCompletion || isTransitioningCompletion || completionPhase === 'complete';
-    const keepCompletionFade = isTransitioningCompletion || completionPhase === 'complete';
+    const isComplete = segmentCount > 0 && earnedCount === segmentCount && (imageReady || imageFailed);
+
     const accessibilityLabel = imageFailed
         ? 'Progress image unavailable; earned segments are shown in the progress color.'
         : image.alt;
 
-    return <div className={`mdhui-goal-chart ${variant}`}>
-        <svg
-            className={`mdhui-goal-image-chart${isTransitioningCompletion ? ' completion-transition' : ''}`}
-            viewBox="0 0 100 100"
-            role={accessibilityLabel ? 'img' : undefined}
-            aria-label={accessibilityLabel}
-            aria-hidden={!accessibilityLabel}
-        >
+    const segmentRevealDurationMs = 280;
+    const segmentRevealStaggerMs = 70;
+    const completionArtworkDelayMs = 80;
+    const finalSegmentDelayMs = Math.max(0, earnedCount - 1) * segmentRevealStaggerMs;
+    const completionTransitionDelayMs = finalSegmentDelayMs + segmentRevealDurationMs;
+
+    const completionTransitionDelay = `${completionTransitionDelayMs}ms`;
+    const completionArtworkDelay = `${completionTransitionDelayMs + completionArtworkDelayMs}ms`;
+
+    const imageChartClipId = `mdhui-goal-image-${useId().replace(/:/g, '')}`;
+
+    const renderProgressWedges = () => {
+        return <>
             <defs>
-                {segmentPaths.map((path, index) => <clipPath key={index} id={`${imageChartClipId}-segment-${index}`}>
-                    <path d={path} />
-                </clipPath>)}
-                <clipPath id={`${imageChartClipId}-complete`}>
-                    <circle cx={center} cy={center} r={outerRadius} />
-                </clipPath>
-                <linearGradient id={`${imageChartClipId}-ribbon-bevel`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#fff" stopOpacity="0.2" />
-                    <stop offset="0.4" stopColor="#fff" stopOpacity="0.04" />
-                    <stop offset="1" stopColor="#000" stopOpacity="0.16" />
-                </linearGradient>
-                <filter
-                    id={`${imageChartClipId}-ribbon-shadow`}
-                    x="-20%" y="-30%" width="140%" height="180%"
-                >
-                    <feDropShadow dx="0" dy="1" stdDeviation="1" floodColor="#000" floodOpacity="0.35" />
-                </filter>
+                {imageReady && segmentPaths.slice(0, earnedCount).map((path, index) =>
+                    <clipPath
+                        key={index}
+                        id={`${imageChartClipId}-segment-${index}`}
+                    >
+                        <path d={path} />
+                    </clipPath>
+                )}
                 <mask
                     id={`${imageChartClipId}-dividers`}
                     x="0" y="0" width="100" height="100"
@@ -426,13 +404,15 @@ function GoalImageChart({
                             y2={center + outerRadius * Math.sin(radians)}
                             stroke="black"
                             strokeWidth={1.5}
+                            style={isComplete ? { animationDelay: completionTransitionDelay } : undefined}
                         />;
                     })}
                 </mask>
             </defs>
-            {(!isComplete || isRevealingCompletion || isTransitioningCompletion) && <g
-                className={imageFailed && isTransitioningCompletion ? 'mdhui-goal-image-failed-progress completion-fade-out' : undefined}
+            <g
+                className={imageFailed && isComplete ? 'mdhui-goal-image-failed-progress completion-fade-out' : undefined}
                 mask={`url(#${imageChartClipId}-dividers)`}
+                style={imageFailed && isComplete ? { animationDelay: completionTransitionDelay } : undefined}
             >
                 {segmentPaths.map((path, index) => <path
                     key={`off-${index}`}
@@ -444,13 +424,10 @@ function GoalImageChart({
                     className="mdhui-goal-image-segment"
                     d={path}
                     fill={onSegmentColor}
-                    style={{ animationDelay: `${index * 70}ms` }}
-                    onAnimationStart={isRevealingCompletion && index === earnedCount - 1
-                        ? () => setCompletedImageReveal({ key: completionRevealKey, phase: 'preparing' })
-                        : undefined}
-                    onAnimationEnd={isRevealingCompletion && index === earnedCount - 1
-                        ? () => setCompletedImageReveal({ key: completionRevealKey, phase: 'transitioning' })
-                        : undefined}
+                    style={{
+                        animationDelay: `${index * segmentRevealStaggerMs}ms`,
+                        animationDuration: `${segmentRevealDurationMs}ms`
+                    }}
                 />)}
                 {imageReady && segmentPaths.slice(0, earnedCount).map((_, index) => <image
                     key={`image-${index}`}
@@ -459,105 +436,154 @@ function GoalImageChart({
                     x={imageX} y={imageY} width={imageWidth} height={imageHeight}
                     preserveAspectRatio="none"
                     clipPath={`url(#${imageChartClipId}-segment-${index})`}
-                    style={{ animationDelay: `${index * 70}ms` }}
-                    onAnimationStart={isRevealingCompletion && index === earnedCount - 1
-                        ? () => setCompletedImageReveal({ key: completionRevealKey, phase: 'preparing' })
-                        : undefined}
-                    onAnimationEnd={isRevealingCompletion && index === earnedCount - 1
-                        ? () => setCompletedImageReveal({ key: completionRevealKey, phase: 'transitioning' })
-                        : undefined}
+                    style={{
+                        animationDelay: `${index * segmentRevealStaggerMs}ms`,
+                        animationDuration: `${segmentRevealDurationMs}ms`
+                    }}
                 />)}
-            </g>}
-            {(showCompletion || isTransitioningCompletion) && imageReady && <image
+            </g>
+        </>;
+    };
+
+    const renderCompletedImage = () => {
+        return <>
+            <defs>
+                <clipPath id={`${imageChartClipId}-complete`}>
+                    <circle cx={center} cy={center} r={outerRadius} />
+                </clipPath>
+            </defs>
+            <image
                 key="complete-image"
-                className={`mdhui-goal-image-complete-image${keepCompletionFade ? ' completion-fade-in' : ''}`}
+                className="mdhui-goal-image-complete-image completion-fade-in"
                 href={image.src}
                 x={imageX} y={imageY} width={imageWidth} height={imageHeight}
                 preserveAspectRatio="none"
                 clipPath={`url(#${imageChartClipId}-complete)`}
-                onAnimationEnd={isTransitioningCompletion && !image.completeText
-                    ? () => setCompletedImageReveal({ key: completionRevealKey, phase: 'complete' })
-                    : undefined}
-            />}
-            {(showCompletion || isTransitioningCompletion) && imageFailed && <g
-                className={`mdhui-goal-image-unavailable${isTransitioningCompletion ? ' completion-fade-in' : ''}`}
-                aria-hidden="true"
-                fill="none"
-                stroke={onSegmentColor}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                onAnimationEnd={isTransitioningCompletion && !image.completeText
-                    ? () => setCompletedImageReveal({ key: completionRevealKey, phase: 'complete' })
-                    : undefined}
-            >
-                <path
-                    d="M36 48 C37 46.5 39.2 46.5 41 48 L47.6 54.3 C53.1 47.1 60.7 38.6 67.4 35.7 C69.8 34.7 71.1 35.9 69.5 37.8 C62.6 45.9 56.2 55.8 50.8 64.8 C49.4 67.2 47.1 67.1 45.4 65.2 L36.4 53.3 C35.2 51.7 35.1 49.6 36 48 Z"
-                    fill={onSegmentColor}
-                    stroke="none"
-                />
-            </g>}
-            {!showCompletion && <circle
-                className={`mdhui-goal-image-outline${isTransitioningCompletion ? ' completion-fade-out' : ''}`}
+                style={{ animationDelay: completionArtworkDelay }}
+            />
+        </>;
+    };
+
+    const renderFailureCheckmark = () => {
+        return <g
+            className="mdhui-goal-image-unavailable completion-fade-in"
+            aria-hidden="true"
+            fill="none"
+            stroke={onSegmentColor}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ animationDelay: completionArtworkDelay }}
+        >
+            <path
+                d="M36 48 C37 46.5 39.2 46.5 41 48 L47.6 54.3 C53.1 47.1 60.7 38.6 67.4 35.7 C69.8 34.7 71.1 35.9 69.5 37.8 C62.6 45.9 56.2 55.8 50.8 64.8 C49.4 67.2 47.1 67.1 45.4 65.2 L36.4 53.3 C35.2 51.7 35.1 49.6 36 48 Z"
+                fill={onSegmentColor}
+                stroke="none"
+            />
+        </g>;
+    };
+
+    const renderProgressOutline = () => {
+        return <circle
+            className={`mdhui-goal-image-outline${isComplete ? ' completion-fade-out' : ''}`}
+            cx="50" cy="50" r="47"
+            style={isComplete ? { animationDelay: completionTransitionDelay } : undefined}
+        />;
+    };
+
+    const renderCompletionRings = () => {
+        const completionRingAnimationDelay = `${finalSegmentDelayMs + 80}ms`;
+
+        return <>
+            <circle
+                key="complete-outline"
+                className="mdhui-goal-image-outline complete early-completion-fade-in"
                 cx="50" cy="50" r="47"
-            />}
-            {(showCompletion || isTransitioningCompletion || isPreparingCompletion) && <>
-                <circle
-                    key="complete-outline"
-                    className={`mdhui-goal-image-outline complete${keepOuterCompletionFade ? ' early-completion-fade-in' : ''}`}
-                    cx="50" cy="50" r="47"
-                    style={{ stroke: onSegmentColor }}
-                />
-                {(showCompletion || keepCompletionFade) && <circle
-                    key="complete-inner-outline"
-                    className={`mdhui-goal-image-complete-inner-outline${keepCompletionFade ? ' completion-fade-in' : ''}`}
-                    cx="50" cy="50" r="44"
-                    stroke={onSegmentColor}
-                />}
-                {keepOuterCompletionFade && <circle
-                    key="outer-shimmer"
-                    className="mdhui-goal-image-complete-shimmer outer early-completion-shimmer"
-                    cx="50" cy="50" r="47"
-                    transform="rotate(-90 50 50)"
-                />}
-                {keepCompletionFade && <>
-                    <circle
-                        key="inner-shimmer"
-                        className="mdhui-goal-image-complete-shimmer inner"
-                        cx="50" cy="50" r="44"
-                        transform="rotate(-90 50 50)"
-                    />
-                </>}
-                {(showCompletion || keepCompletionFade) && image.completeText && <g
-                    key="complete-ribbon"
-                    className="mdhui-goal-image-complete-ribbon"
-                    transform="rotate(-6 53 81.5)"
+                style={{ stroke: onSegmentColor, animationDelay: completionRingAnimationDelay }}
+            />
+            <circle
+                key="complete-inner-outline"
+                className="mdhui-goal-image-complete-inner-outline completion-fade-in"
+                cx="50" cy="50" r="44"
+                stroke={onSegmentColor}
+                style={{ animationDelay: completionRingAnimationDelay }}
+            />
+            <circle
+                key="outer-shimmer"
+                className="mdhui-goal-image-complete-shimmer outer"
+                cx="50" cy="50" r="47"
+                transform="rotate(-90 50 50)"
+                style={{ animationDelay: completionRingAnimationDelay }}
+            />
+            <circle
+                key="inner-shimmer"
+                className="mdhui-goal-image-complete-shimmer inner"
+                cx="50" cy="50" r="44"
+                transform="rotate(-90 50 50)"
+                style={{ animationDelay: completionRingAnimationDelay }}
+            />
+        </>;
+    };
+
+    const renderCompletionRibbon = () => {
+        const ribbonAnimationDelay = `${completionTransitionDelayMs + 400}ms`;
+
+        return <>
+            <defs>
+                <linearGradient id={`${imageChartClipId}-ribbon-bevel`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#fff" stopOpacity="0.2" />
+                    <stop offset="0.4" stopColor="#fff" stopOpacity="0.04" />
+                    <stop offset="1" stopColor="#000" stopOpacity="0.16" />
+                </linearGradient>
+                <filter
+                    id={`${imageChartClipId}-ribbon-shadow`}
+                    x="-20%" y="-30%" width="140%" height="180%"
                 >
-                    <g
-                        className={`mdhui-goal-image-complete-ribbon-content${keepCompletionFade ? ' completion-pop-in' : ''}`}
-                        onAnimationEnd={isTransitioningCompletion ? event => {
-                            if (event.target === event.currentTarget) {
-                                setCompletedImageReveal({ key: completionRevealKey, phase: 'complete' });
-                            }
-                        } : undefined}
-                    >
-                        <rect
-                            x="23" y="72" width="60" height="19" rx="2.5"
-                            fill={onSegmentColor}
-                            filter={`url(#${imageChartClipId}-ribbon-shadow)`}
-                        />
-                        <rect
-                            x="23" y="72" width="60" height="19" rx="2.5"
-                            fill={`url(#${imageChartClipId}-ribbon-bevel)`}
-                        />
-                        <path d="M26 72.7 H80" stroke="#fff" strokeWidth="0.7" strokeLinecap="round" opacity="0.35" />
-                        <path d="M26 90.2 H80" stroke="#000" strokeWidth="0.7" strokeLinecap="round" opacity="0.2" />
-                        <text x="53" y="85" textAnchor="middle">
-                            {image.completeText}
-                        </text>
-                    </g>
-                </g>}
-            </>}
+                    <feDropShadow dx="0" dy="1" stdDeviation="1" floodColor="#000" floodOpacity="0.35" />
+                </filter>
+            </defs>
+            <g
+                key="complete-ribbon"
+                className="mdhui-goal-image-complete-ribbon"
+                transform="rotate(-6 53 81.5)"
+            >
+                <g
+                    className="mdhui-goal-image-complete-ribbon-content completion-pop-in"
+                    style={{ animationDelay: ribbonAnimationDelay }}
+                >
+                    <rect
+                        x="23" y="72" width="60" height="19" rx="2.5"
+                        fill={onSegmentColor}
+                        filter={`url(#${imageChartClipId}-ribbon-shadow)`}
+                    />
+                    <rect
+                        x="23" y="72" width="60" height="19" rx="2.5"
+                        fill={`url(#${imageChartClipId}-ribbon-bevel)`}
+                    />
+                    <path d="M26 72.7 H80" stroke="#fff" strokeWidth="0.7" strokeLinecap="round" opacity="0.35" />
+                    <path d="M26 90.2 H80" stroke="#000" strokeWidth="0.7" strokeLinecap="round" opacity="0.2" />
+                    <text x="53" y="85" textAnchor="middle">
+                        {image.completeText}
+                    </text>
+                </g>
+            </g>
+        </>;
+    };
+
+    return <div className={`mdhui-goal-chart ${variant}`}>
+        <svg
+            className={`mdhui-goal-image-chart${isComplete ? ' completion-timeline' : ''}`}
+            viewBox="0 0 100 100"
+            role={accessibilityLabel ? 'img' : undefined}
+            aria-label={accessibilityLabel}
+            aria-hidden={!accessibilityLabel}
+        >
+            {renderProgressWedges()}
+            {isComplete && imageReady && renderCompletedImage()}
+            {isComplete && imageFailed && renderFailureCheckmark()}
+            {renderProgressOutline()}
+            {isComplete && renderCompletionRings()}
+            {isComplete && image.completeText && renderCompletionRibbon()}
         </svg>
     </div>;
 }
