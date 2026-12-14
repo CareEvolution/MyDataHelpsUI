@@ -71,12 +71,6 @@ export default function Goal(props: GoalProps) {
     const [loading, setLoading] = useState<boolean>(true);
     const [value, setValue] = useState<number>(0);
 
-    const [imageDimensions, setImageDimensions] = useState<{ src: string; width: number; height: number }>();
-    const [imageLoadError, setImageLoadError] = useState<{ src: string; error: Error }>();
-    const [completedImageReveal, setCompletedImageReveal] = useState<{ key: string; phase: 'preparing' | 'transitioning' | 'complete' }>();
-
-    const imageChartClipId = `mdhui-goal-image-${useId().replace(/:/g, '')}`;
-
     useInitializeView(() => {
         setLoading(true);
         setValue(0);
@@ -94,40 +88,6 @@ export default function Goal(props: GoalProps) {
             setLoading(false);
         });
     }, [], [props.previewState, props.targetValue, props.maxValue, props.valueProvider]);
-
-    useEffect(() => {
-        const src = props.progressImage?.src;
-        setImageDimensions(undefined);
-        setImageLoadError(undefined);
-        setCompletedImageReveal(undefined);
-        if (!src) return;
-
-        let cancelled = false;
-        const image = new Image();
-        const reportLoadError = (error: Error) => {
-            console.error('Goal progress image failed to load; showing earned progress in segment colors.', error);
-            setImageLoadError({ src, error });
-        };
-        image.onload = () => {
-            if (cancelled) return;
-            if (!image.naturalWidth || !image.naturalHeight) {
-                reportLoadError(new Error('Unable to read dimensions for Goal progress image.'));
-                return;
-            }
-            setImageDimensions({ src, width: image.naturalWidth, height: image.naturalHeight });
-        };
-        image.onerror = () => {
-            if (cancelled) return;
-            reportLoadError(new Error('Unable to load Goal progress image.'));
-        };
-        image.src = src;
-
-        return () => {
-            cancelled = true;
-            image.onload = null;
-            image.onerror = null;
-        };
-    }, [props.progressImage?.src]);
 
     const defaultColor = 'var(--mdhui-text-color-3)';
     const defaultInProgressColor = 'var(--mdhui-color-primary-text)';
@@ -218,20 +178,179 @@ export default function Goal(props: GoalProps) {
         data.push({ value: 1, color: i <= scaledNumerator ? onSegmentColor : offSegmentColor });
     }
 
-    const segmentCount = data.length;
-    const earnedSegmentCount = Math.floor(scaledNumerator);
-    const earnedCount = Math.max(0, Math.min(earnedSegmentCount, segmentCount));
-    const allSegmentsEarned = segmentCount > 0 && earnedCount === segmentCount;
+    const createChart = (variant?: 'compact') => {
+        if (props.progressImage?.src) {
+            return <GoalImageChart
+                image={props.progressImage}
+                variant={variant}
+                segmentCount={data.length}
+                earnedCount={Math.min(Math.floor(scaledNumerator), data.length)}
+                onSegmentColor={onSegmentColor}
+                offSegmentColor={offSegmentColor}
+            />;
+        }
 
+        return <div className={`mdhui-goal-chart ${variant}`}>
+            <ResponsiveContainer>
+                <PieChart>
+                    <Pie
+                        data={data} dataKey="value"
+                        cx="50%" cy="50%"
+                        innerRadius={variant === 'compact' ? 22 : 30} outerRadius={variant === 'compact' ? 28 : 40}
+                        startAngle={450} endAngle={90} paddingAngle={5}
+                        isAnimationActive={!loading && scaledNumerator > 0} animationBegin={0} animationDuration={500}
+                        strokeWidth={0}
+                    >
+                        {data.map((entry, index) => <Cell key={index} style={{ fill: entry.color }} />)}
+                    </Pie>
+                </PieChart>
+            </ResponsiveContainer>
+            <div className="mdhui-goal-chart-icon-wrapper" style={{ background: iconBackgroundColor }}>
+                {<FontAwesomeIcon icon={props.icon ?? faStar} className={`mdhui-goal-chart-icon ${variant}`} style={{ color: iconColor }} />}
+            </div>
+        </div>;
+    };
+
+    const createRatioDisplay = (variant?: 'compact') => {
+        return loading
+            ? <div className={`mdhui-goal-ratio-loading ${variant}`}>
+                <FontAwesomeSvgIcon icon={faArrowsRotate} spin style={{ color: loadingIndicatorColor }} />
+            </div>
+            : <div className={`mdhui-goal-ratio ${variant}`} style={{ color: statusColor }}>
+                {value}<span className={`mdhui-goal-ratio-divider ${variant}`}>/</span>{denominator}
+            </div>;
+    };
+
+    if (props.variant === 'verbose') {
+        const progressBarColor = resolveColor(layoutContext.colorScheme, props.progressBarColor) ?? onSegmentColor;
+        const progressBarBackgroundColor = resolveColor(layoutContext.colorScheme, props.progressBarBackgroundColor) ?? offSegmentColor;
+
+        return <div className="mdhui-goal verbose" style={props.style} ref={props.innerRef}>
+            <div>
+                {createChart('compact')}
+                {createRatioDisplay('compact')}
+            </div>
+            <div className="mdhui-goal-info verbose">
+                <div className="mdhui-goal-name verbose">{props.label}</div>
+                <div className="mdhui-goal-description">{props.description}</div>
+                <div className="mdhui-goal-progress-wrapper">
+                    <div className="mdhui-goal-progress-bar-wrapper" style={{ background: progressBarBackgroundColor }}>
+                        <div className="mdhui-goal-progress-bar" style={{ width: (value * 100 / props.maxValue) + '%', background: progressBarColor }} />
+                    </div>
+                    <div className="mdhui-goal-progress-badges">
+                        {targetsMinToMax.map((target, index) => {
+                            const style = {
+                                left: `${(target.targetValue * 100 / props.maxValue)}%`,
+                                background: resolveColor(layoutContext.colorScheme, target.color) ?? '#ccc'
+                            };
+                            return <div key={index} className="mdhui-goal-progress-badge" style={style}></div>;
+                        })}
+                    </div>
+                </div>
+            </div>
+        </div>;
+    }
+
+    if (props.variant === 'compact') {
+        return <div className="mdhui-goal compact" style={props.style} ref={props.innerRef}>
+            <div>
+                {createChart('compact')}
+                {createRatioDisplay('compact')}
+            </div>
+        </div>;
+    }
+
+    if (props.variant === 'chart-only') {
+        return <div className="mdhui-goal chart-only" style={props.style} ref={props.innerRef}>
+            {createChart()}
+        </div>;
+    }
+
+    return <div className="mdhui-goal" style={props.style} ref={props.innerRef}>
+        <div>
+            {createChart()}
+        </div>
+        <div className="mdhui-goal-info">
+            {createRatioDisplay()}
+            <div className="mdhui-goal-name">{props.label}</div>
+        </div>
+    </div>;
+}
+
+interface GoalImageChartProps {
+    image: GoalProgressImage;
+    variant?: 'compact';
+    segmentCount: number;
+    earnedCount: number;
+    onSegmentColor: string;
+    offSegmentColor: string;
+}
+
+function GoalImageChart({
+                            image,
+                            variant,
+                            segmentCount,
+                            earnedCount,
+                            onSegmentColor,
+                            offSegmentColor
+                        }: GoalImageChartProps) {
+    const [imageDimensions, setImageDimensions] = useState<{ src: string; width: number; height: number }>();
+    const [imageLoadError, setImageLoadError] = useState<{ src: string; error: Error }>();
+    const [completedImageReveal, setCompletedImageReveal] = useState<{ key: string; phase: 'preparing' | 'transitioning' | 'complete' }>();
+    const imageChartClipId = `mdhui-goal-image-${useId().replace(/:/g, '')}`;
+
+    useEffect(() => {
+        setImageDimensions(undefined);
+        setImageLoadError(undefined);
+        setCompletedImageReveal(undefined);
+
+        let cancelled = false;
+        const loadedImage = new Image();
+        const reportLoadError = (error: Error) => {
+            console.error('Goal progress image failed to load; showing earned progress in segment colors.', error);
+            setImageLoadError({ src: image.src, error });
+        };
+        loadedImage.onload = () => {
+            if (cancelled) return;
+            if (!loadedImage.naturalWidth || !loadedImage.naturalHeight) {
+                reportLoadError(new Error('Unable to read dimensions for Goal progress image.'));
+                return;
+            }
+            setImageDimensions({ src: image.src, width: loadedImage.naturalWidth, height: loadedImage.naturalHeight });
+        };
+        loadedImage.onerror = () => {
+            if (cancelled) return;
+            reportLoadError(new Error('Unable to load Goal progress image.'));
+        };
+        loadedImage.src = image.src;
+
+        return () => {
+            cancelled = true;
+            loadedImage.onload = null;
+            loadedImage.onerror = null;
+        };
+    }, [image.src]);
+
+    const allSegmentsEarned = segmentCount > 0 && earnedCount === segmentCount;
     useEffect(() => {
         if (!allSegmentsEarned) setCompletedImageReveal(undefined);
     }, [allSegmentsEarned]);
 
-    const getImageSegmentPath = (index: number, segmentCount: number): string => {
-        const center = 50;
-        const outerRadius = 42;
-        const innerRadius = 3.5;
+    const center = 50;
+    const outerRadius = 42;
+    const innerRadius = 3.5;
+    const dimensions = imageDimensions?.src === image.src ? imageDimensions : undefined;
+    const imageFailed = imageLoadError?.src === image.src;
+    const imageReady = !imageFailed && !!dimensions;
+    const requestedPosition = image.position ?? 50;
+    const cropOffset = (Number.isFinite(requestedPosition) ? Math.max(0, Math.min(requestedPosition, 100)) : 50) / 100;
+    const imageScale = dimensions ? Math.max(100 / dimensions.width, 100 / dimensions.height) : 1;
+    const imageWidth = dimensions ? dimensions.width * imageScale : 100;
+    const imageHeight = dimensions ? dimensions.height * imageScale : 100;
+    const imageX = -(imageWidth - 100) * cropOffset;
+    const imageY = -(imageHeight - 100) * cropOffset;
 
+    const getImageSegmentPath = (index: number) => {
         const pointAt = (radius: number, angle: number) => {
             const radians = angle * Math.PI / 180;
             return `${center + radius * Math.cos(radians)} ${center + radius * Math.sin(radians)}`;
@@ -249,38 +368,22 @@ export default function Goal(props: GoalProps) {
         return `M ${pointAt(outerRadius, startAngle)} A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${pointAt(outerRadius, endAngle)} L ${pointAt(innerRadius, endAngle)} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${pointAt(innerRadius, startAngle)} Z`;
     };
 
-    const createImageChart = (image: GoalProgressImage) => {
-        const center = 50;
-        const outerRadius = 42;
-        const innerRadius = 3.5;
+    const segmentPaths = Array.from({ length: segmentCount }, (_, index) => getImageSegmentPath(index));
+    const isComplete = allSegmentsEarned && (imageReady || imageFailed);
+    const completionRevealKey = `${image.src}:${segmentCount}`;
+    const completionPhase = completedImageReveal?.key === completionRevealKey ? completedImageReveal.phase : undefined;
+    const isPreparingCompletion = isComplete && completionPhase === 'preparing';
+    const isRevealingCompletion = isComplete && (!completionPhase || isPreparingCompletion);
+    const isTransitioningCompletion = isComplete && completionPhase === 'transitioning';
+    const showCompletion = isComplete && !isRevealingCompletion && !isTransitioningCompletion;
+    const keepOuterCompletionFade = isPreparingCompletion || isTransitioningCompletion || completionPhase === 'complete';
+    const keepCompletionFade = isTransitioningCompletion || completionPhase === 'complete';
+    const accessibilityLabel = imageFailed
+        ? 'Progress image unavailable; earned segments are shown in the progress color.'
+        : image.alt;
 
-        const dimensions = imageDimensions?.src === image.src ? imageDimensions : undefined;
-        const imageFailed = imageLoadError?.src === image.src;
-        const imageReady = !imageFailed && !!dimensions;
-        const requestedPosition = image.position ?? 50;
-        const cropOffset = (Number.isFinite(requestedPosition) ? Math.max(0, Math.min(requestedPosition, 100)) : 50) / 100;
-        const imageScale = dimensions ? Math.max(100 / dimensions.width, 100 / dimensions.height) : 1;
-        const imageWidth = dimensions ? dimensions.width * imageScale : 100;
-        const imageHeight = dimensions ? dimensions.height * imageScale : 100;
-        const imageX = -(imageWidth - 100) * cropOffset;
-        const imageY = -(imageHeight - 100) * cropOffset;
-
-        const segmentPaths = Array.from({ length: segmentCount }, (_, index) => getImageSegmentPath(index, segmentCount));
-
-        const isComplete = allSegmentsEarned && (imageReady || imageFailed);
-        const completionRevealKey = `${image.src}:${segmentCount}`;
-        const completionPhase = completedImageReveal?.key === completionRevealKey ? completedImageReveal.phase : undefined;
-        const isPreparingCompletion = isComplete && completionPhase === 'preparing';
-        const isRevealingCompletion = isComplete && (!completionPhase || isPreparingCompletion);
-        const isTransitioningCompletion = isComplete && completionPhase === 'transitioning';
-        const showCompletion = isComplete && !isRevealingCompletion && !isTransitioningCompletion;
-        const keepOuterCompletionFade = isPreparingCompletion || isTransitioningCompletion || completionPhase === 'complete';
-        const keepCompletionFade = isTransitioningCompletion || completionPhase === 'complete';
-        const accessibilityLabel = imageFailed
-            ? 'Progress image unavailable; earned segments are shown in the progress color.'
-            : image.alt;
-
-        return <svg
+    return <div className={`mdhui-goal-chart ${variant}`}>
+        <svg
             className={`mdhui-goal-image-chart${isTransitioningCompletion ? ' completion-transition' : ''}`}
             viewBox="0 0 100 100"
             role={accessibilityLabel ? 'img' : undefined}
@@ -455,99 +558,6 @@ export default function Goal(props: GoalProps) {
                     </g>
                 </g>}
             </>}
-        </svg>;
-    };
-
-    const createChart = (variant?: 'compact') => {
-        if (props.progressImage?.src) {
-            return <div className={`mdhui-goal-chart ${variant}`}>
-                {createImageChart(props.progressImage)}
-            </div>;
-        }
-
-        return <div className={`mdhui-goal-chart ${variant}`}>
-            <ResponsiveContainer>
-                <PieChart>
-                    <Pie
-                        data={data} dataKey="value"
-                        cx="50%" cy="50%"
-                        innerRadius={variant === 'compact' ? 22 : 30} outerRadius={variant === 'compact' ? 28 : 40}
-                        startAngle={450} endAngle={90} paddingAngle={5}
-                        isAnimationActive={!loading && scaledNumerator > 0} animationBegin={0} animationDuration={500}
-                        strokeWidth={0}
-                    >
-                        {data.map((entry, index) => <Cell key={index} style={{ fill: entry.color }} />)}
-                    </Pie>
-                </PieChart>
-            </ResponsiveContainer>
-            <div className="mdhui-goal-chart-icon-wrapper" style={{ background: iconBackgroundColor }}>
-                {<FontAwesomeIcon icon={props.icon ?? faStar} className={`mdhui-goal-chart-icon ${variant}`} style={{ color: iconColor }} />}
-            </div>
-        </div>;
-    };
-
-    const createRatioDisplay = (variant?: 'compact') => {
-        return loading
-            ? <div className={`mdhui-goal-ratio-loading ${variant}`}>
-                <FontAwesomeSvgIcon icon={faArrowsRotate} spin style={{ color: loadingIndicatorColor }} />
-            </div>
-            : <div className={`mdhui-goal-ratio ${variant}`} style={{ color: statusColor }}>
-                {value}<span className={`mdhui-goal-ratio-divider ${variant}`}>/</span>{denominator}
-            </div>;
-    };
-
-    if (props.variant === 'verbose') {
-        const progressBarColor = resolveColor(layoutContext.colorScheme, props.progressBarColor) ?? onSegmentColor;
-        const progressBarBackgroundColor = resolveColor(layoutContext.colorScheme, props.progressBarBackgroundColor) ?? offSegmentColor;
-
-        return <div className="mdhui-goal verbose" style={props.style} ref={props.innerRef}>
-            <div>
-                {createChart('compact')}
-                {createRatioDisplay('compact')}
-            </div>
-            <div className="mdhui-goal-info verbose">
-                <div className="mdhui-goal-name verbose">{props.label}</div>
-                <div className="mdhui-goal-description">{props.description}</div>
-                <div className="mdhui-goal-progress-wrapper">
-                    <div className="mdhui-goal-progress-bar-wrapper" style={{ background: progressBarBackgroundColor }}>
-                        <div className="mdhui-goal-progress-bar" style={{ width: (value * 100 / props.maxValue) + '%', background: progressBarColor }} />
-                    </div>
-                    <div className="mdhui-goal-progress-badges">
-                        {targetsMinToMax.map((target, index) => {
-                            const style = {
-                                left: `${(target.targetValue * 100 / props.maxValue)}%`,
-                                background: resolveColor(layoutContext.colorScheme, target.color) ?? '#ccc'
-                            };
-                            return <div key={index} className="mdhui-goal-progress-badge" style={style}></div>;
-                        })}
-                    </div>
-                </div>
-            </div>
-        </div>;
-    }
-
-    if (props.variant === 'compact') {
-        return <div className="mdhui-goal compact" style={props.style} ref={props.innerRef}>
-            <div>
-                {createChart('compact')}
-                {createRatioDisplay('compact')}
-            </div>
-        </div>;
-    }
-
-    if (props.variant === 'chart-only') {
-        return <div className="mdhui-goal chart-only" style={props.style} ref={props.innerRef}>
-            {createChart()}
-        </div>;
-    }
-
-    return <div className="mdhui-goal" style={props.style} ref={props.innerRef}>
-        <div>
-            {createChart()}
-        </div>
-        <div className="mdhui-goal-info">
-            {createRatioDisplay()}
-            <div className="mdhui-goal-name">{props.label}</div>
-        </div>
+        </svg>
     </div>;
 }
