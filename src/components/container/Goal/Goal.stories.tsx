@@ -22,6 +22,7 @@ type GoalDefaultStoryArgs = Omit<React.ComponentProps<typeof Goal>, 'progressIma
     progressDisplay: 'segments' | 'image';
     imageSrc: string;
     imageAlt: string;
+    imagePosition: number;
 };
 
 export const Default: StoryObj<GoalDefaultStoryArgs> = {
@@ -31,6 +32,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         progressDisplay: 'segments',
         imageSrc: '',
         imageAlt: '',
+        imagePosition: 50,
         previewState: 'complete',
         label: 'Days Wearing Fitness Tracker',
         description: 'Here is a description about days wearing a fitness tracker.',
@@ -70,6 +72,16 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         imageAlt: {
             name: 'image description',
             control: 'text'
+        },
+        imagePosition: {
+            name: 'image crop position',
+            description: '0 biases toward the top or left, 50 centers, and 100 biases toward the bottom or right.',
+            control: {
+                type: 'range',
+                min: 0,
+                max: 100,
+                step: 1
+            }
         },
         previewState: {
             name: 'state',
@@ -135,12 +147,12 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         ])
     },
     render: args => {
-        const { progressDisplay, imageSrc, imageAlt, ...goalArgs } = args;
+        const { progressDisplay, imageSrc, imageAlt, imagePosition, ...goalArgs } = args;
         return <Layout colorScheme={args.colorScheme}>
             <div style={{ cursor: args.parentCursor }}>
                 <Goal
                     {...goalArgs}
-                    progressImage={progressDisplay === 'image' ? { src: imageSrc, alt: imageAlt } : undefined}
+                    progressImage={progressDisplay === 'image' ? { src: imageSrc, alt: imageAlt, position: imagePosition } : undefined}
                     icon={args.iconType === 'custom' ? faHeartbeat : undefined}
                 />
             </div>

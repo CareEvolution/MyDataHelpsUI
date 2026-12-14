@@ -1,4 +1,4 @@
-import React, { CSSProperties, useContext, useId, useState } from 'react';
+import React, { CSSProperties, useContext, useEffect, useId, useState } from 'react';
 import './Goal.css';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -9,6 +9,13 @@ import { IconDefinition } from '@fortawesome/fontawesome-common-types';
 import { createPreviewValueProvider, GoalPreviewState } from './Goal.previewData';
 import { FontAwesomeSvgIcon } from 'react-fontawesome-svg-icon';
 import { findLast } from 'lodash';
+
+export interface GoalProgressImage {
+    src: string;
+    alt?: string;
+    /** Crop offset from 0 (top or left) to 100 (bottom or right); defaults to 50 (center). */
+    position?: number;
+}
 
 export interface GoalColorConfiguration {
     statusColor?: ColorDefinition;
@@ -38,10 +45,7 @@ export interface GoalProps {
     previewState?: 'loading' | GoalPreviewState;
     variant?: 'verbose' | 'compact' | 'chart-only';
     /** Renders image-based pie progress instead of the ring-and-icon display. */
-    progressImage?: {
-        src: string;
-        alt?: string;
-    };
+    progressImage?: GoalProgressImage;
     label: string;
     description?: string;
     targetValue: number | GoalTarget[];
@@ -65,6 +69,9 @@ export default function Goal(props: GoalProps) {
     const [loading, setLoading] = useState<boolean>(true);
     const [value, setValue] = useState<number>(0);
 
+    const [imageDimensions, setImageDimensions] = useState<{ src: string; width: number; height: number }>();
+    const [imageLoadError, setImageLoadError] = useState<{ src: string; error: Error }>();
+
     const imageChartClipId = `mdhui-goal-image-${useId().replace(/:/g, '')}`;
 
     useInitializeView(() => {
@@ -84,6 +91,39 @@ export default function Goal(props: GoalProps) {
             setLoading(false);
         });
     }, [], [props.previewState, props.targetValue, props.maxValue, props.valueProvider]);
+
+    useEffect(() => {
+        const src = props.progressImage?.src;
+        setImageDimensions(undefined);
+        setImageLoadError(undefined);
+        if (!src) return;
+
+        let cancelled = false;
+        const image = new Image();
+        const reportLoadError = (error: Error) => {
+            console.error('Goal progress image failed to load; showing earned progress in segment colors.', error);
+            setImageLoadError({ src, error });
+        };
+        image.onload = () => {
+            if (cancelled) return;
+            if (!image.naturalWidth || !image.naturalHeight) {
+                reportLoadError(new Error('Unable to read dimensions for Goal progress image.'));
+                return;
+            }
+            setImageDimensions({ src, width: image.naturalWidth, height: image.naturalHeight });
+        };
+        image.onerror = () => {
+            if (cancelled) return;
+            reportLoadError(new Error('Unable to load Goal progress image.'));
+        };
+        image.src = src;
+
+        return () => {
+            cancelled = true;
+            image.onload = null;
+            image.onerror = null;
+        };
+    }, [props.progressImage?.src]);
 
     const defaultColor = 'var(--mdhui-text-color-3)';
     const defaultInProgressColor = 'var(--mdhui-color-primary-text)';
@@ -196,10 +236,21 @@ export default function Goal(props: GoalProps) {
         return `M ${pointAt(outerRadius, startAngle)} A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${pointAt(outerRadius, endAngle)} L ${pointAt(innerRadius, endAngle)} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${pointAt(innerRadius, startAngle)} Z`;
     };
 
-    const createImageChart = (image: { src: string; alt?: string; }) => {
+    const createImageChart = (image: GoalProgressImage) => {
         const center = 50;
         const outerRadius = 42;
         const innerRadius = 3.5;
+
+        const dimensions = imageDimensions?.src === image.src ? imageDimensions : undefined;
+        const imageFailed = imageLoadError?.src === image.src;
+        const imageReady = !imageFailed && !!dimensions;
+        const requestedPosition = image.position ?? 50;
+        const cropOffset = (Number.isFinite(requestedPosition) ? Math.max(0, Math.min(requestedPosition, 100)) : 50) / 100;
+        const imageScale = dimensions ? Math.max(100 / dimensions.width, 100 / dimensions.height) : 1;
+        const imageWidth = dimensions ? dimensions.width * imageScale : 100;
+        const imageHeight = dimensions ? dimensions.height * imageScale : 100;
+        const imageX = -(imageWidth - 100) * cropOffset;
+        const imageY = -(imageHeight - 100) * cropOffset;
 
         const segmentCount = data.length;
         const earnedSegmentCount = Math.floor(scaledNumerator);
@@ -210,9 +261,9 @@ export default function Goal(props: GoalProps) {
         return <svg
             className="mdhui-goal-image-chart"
             viewBox="0 0 100 100"
-            role={image.alt ? 'img' : undefined}
-            aria-label={image.alt}
-            aria-hidden={image.alt ? undefined : true}
+            role={imageFailed || image.alt ? 'img' : undefined}
+            aria-label={imageFailed ? 'Progress image unavailable; earned segments are shown in the progress color.' : image.alt}
+            aria-hidden={imageFailed || image.alt ? undefined : true}
         >
             <defs>
                 {segmentPaths.map((path, index) => <clipPath key={index} id={`${imageChartClipId}-segment-${index}`}>
@@ -240,17 +291,22 @@ export default function Goal(props: GoalProps) {
                 </mask>
             </defs>
             <g mask={`url(#${imageChartClipId}-dividers)`}>
-                {segmentPaths.slice(earnedCount).map((path, index) => <path
+                {segmentPaths.slice(imageReady ? earnedCount : 0).map((path, index) => <path
                     key={index + earnedCount}
                     d={path}
                     fill={offSegmentColor}
                 />)}
-                {segmentPaths.slice(0, earnedCount).map((_, index) => <image
+                {imageFailed && segmentPaths.slice(0, earnedCount).map((path, index) => <path
+                    key={`earned-${index}`}
+                    d={path}
+                    fill={onSegmentColor}
+                />)}
+                {imageReady && segmentPaths.slice(0, earnedCount).map((_, index) => <image
                     key={index}
                     className="mdhui-goal-image-segment"
                     href={image.src}
-                    x="0" y="0" width="100" height="100"
-                    preserveAspectRatio="xMidYMid slice"
+                    x={imageX} y={imageY} width={imageWidth} height={imageHeight}
+                    preserveAspectRatio="none"
                     clipPath={`url(#${imageChartClipId}-segment-${index})`}
                 />)}
             </g>
@@ -262,7 +318,7 @@ export default function Goal(props: GoalProps) {
     };
 
     const createChart = (variant?: 'compact') => {
-        if ( props.progressImage?.src ) {
+        if (props.progressImage?.src) {
             return <div className={`mdhui-goal-chart ${variant}`}>
                 {createImageChart(props.progressImage)}
             </div>;
