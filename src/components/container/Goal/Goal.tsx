@@ -15,6 +15,8 @@ export interface GoalProgressImage {
     alt?: string;
     /** Crop offset from 0 (top or left) to 100 (bottom or right); defaults to 50 (center). */
     position?: number;
+    /** Text shown on the ribbon when every progress slice is earned; defaults to "Complete!". */
+    completeText?: string;
 }
 
 export interface GoalColorConfiguration {
@@ -258,17 +260,25 @@ export default function Goal(props: GoalProps) {
         const segmentPaths = Array.from({ length: segmentCount }, (_, index) => getImageSegmentPath(index, segmentCount));
         const earnedCount = Math.max(0, Math.min(earnedSegmentCount, segmentCount));
 
+        const isComplete = segmentCount > 0 && earnedCount === segmentCount && (imageReady || imageFailed);
+        const accessibilityLabel = imageFailed
+            ? 'Progress image unavailable; earned segments are shown in the progress color.'
+            : image.alt;
+
         return <svg
             className="mdhui-goal-image-chart"
             viewBox="0 0 100 100"
-            role={imageFailed || image.alt ? 'img' : undefined}
-            aria-label={imageFailed ? 'Progress image unavailable; earned segments are shown in the progress color.' : image.alt}
-            aria-hidden={imageFailed || image.alt ? undefined : true}
+            role={accessibilityLabel ? 'img' : undefined}
+            aria-label={accessibilityLabel}
+            aria-hidden={!accessibilityLabel}
         >
             <defs>
                 {segmentPaths.map((path, index) => <clipPath key={index} id={`${imageChartClipId}-segment-${index}`}>
                     <path d={path} />
                 </clipPath>)}
+                <clipPath id={`${imageChartClipId}-complete`}>
+                    <circle cx={center} cy={center} r={outerRadius} />
+                </clipPath>
                 <mask
                     id={`${imageChartClipId}-dividers`}
                     x="0" y="0" width="100" height="100"
@@ -290,7 +300,7 @@ export default function Goal(props: GoalProps) {
                     })}
                 </mask>
             </defs>
-            <g mask={`url(#${imageChartClipId}-dividers)`}>
+            {!isComplete && <g mask={`url(#${imageChartClipId}-dividers)`}>
                 {segmentPaths.slice(imageReady ? earnedCount : 0).map((path, index) => <path
                     key={index + earnedCount}
                     d={path}
@@ -309,11 +319,47 @@ export default function Goal(props: GoalProps) {
                     preserveAspectRatio="none"
                     clipPath={`url(#${imageChartClipId}-segment-${index})`}
                 />)}
-            </g>
+            </g>}
+            {isComplete && imageReady && <image
+                className="mdhui-goal-image-segment"
+                href={image.src}
+                x={imageX} y={imageY} width={imageWidth} height={imageHeight}
+                preserveAspectRatio="none"
+                clipPath={`url(#${imageChartClipId}-complete)`}
+            />}
+            {isComplete && imageFailed && <g
+                className="mdhui-goal-image-unavailable"
+                aria-hidden="true"
+                fill="none"
+                stroke={onSegmentColor}
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            >
+                <path
+                    d="M36 48 C37 46.5 39.2 46.5 41 48 L47.6 54.3 C53.1 47.1 60.7 38.6 67.4 35.7 C69.8 34.7 71.1 35.9 69.5 37.8 C62.6 45.9 56.2 55.8 50.8 64.8 C49.4 67.2 47.1 67.1 45.4 65.2 L36.4 53.3 C35.2 51.7 35.1 49.6 36 48 Z"
+                    fill={onSegmentColor}
+                    stroke="none"
+                />
+            </g>}
             <circle
-                className="mdhui-goal-image-outline"
+                className={`mdhui-goal-image-outline${isComplete ? ' complete' : ''}`}
                 cx="50" cy="50" r="47"
+                style={{ stroke: isComplete ? onSegmentColor : undefined }}
             />
+            {isComplete && <>
+                <circle
+                    className="mdhui-goal-image-complete-inner-outline"
+                    cx="50" cy="50" r="44"
+                    stroke={onSegmentColor}
+                />
+                <g className="mdhui-goal-image-complete-ribbon" transform="rotate(-6 53 79.5)">
+                    <rect x="21" y="70" width="64" height="19" rx="2.5" fill={onSegmentColor} />
+                    <text x="53" y="82" textAnchor="middle">
+                        {image.completeText ?? 'Complete!'}
+                    </text>
+                </g>
+            </>}
         </svg>;
     };
 

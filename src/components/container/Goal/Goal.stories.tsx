@@ -23,6 +23,7 @@ type GoalDefaultStoryArgs = Omit<React.ComponentProps<typeof Goal>, 'progressIma
     imageSrc: string;
     imageAlt: string;
     imagePosition: number;
+    imageCompleteText: string;
 };
 
 export const Default: StoryObj<GoalDefaultStoryArgs> = {
@@ -33,6 +34,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         imageSrc: '',
         imageAlt: '',
         imagePosition: 50,
+        imageCompleteText: '',
         previewState: 'complete',
         label: 'Days Wearing Fitness Tracker',
         description: 'Here is a description about days wearing a fitness tracker.',
@@ -82,6 +84,10 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
                 max: 100,
                 step: 1
             }
+        },
+        imageCompleteText: {
+            name: 'completion text',
+            control: 'text'
         },
         previewState: {
             name: 'state',
@@ -147,12 +153,17 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         ])
     },
     render: args => {
-        const { progressDisplay, imageSrc, imageAlt, imagePosition, ...goalArgs } = args;
+        const { progressDisplay, imageSrc, imageAlt, imagePosition, imageCompleteText, ...goalArgs } = args;
         return <Layout colorScheme={args.colorScheme}>
             <div style={{ cursor: args.parentCursor }}>
                 <Goal
                     {...goalArgs}
-                    progressImage={progressDisplay === 'image' ? { src: imageSrc, alt: imageAlt, position: imagePosition } : undefined}
+                    progressImage={progressDisplay === 'image' ? {
+                        src: imageSrc,
+                        alt: imageAlt,
+                        position: imagePosition,
+                        completeText: imageCompleteText || undefined
+                    } : undefined}
                     icon={args.iconType === 'custom' ? faHeartbeat : undefined}
                 />
             </div>

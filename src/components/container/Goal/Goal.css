@@ -49,6 +49,25 @@
     stroke-width: 2;
 }
 
+.mdhui-goal-image-outline.complete {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    stroke-width: 2;
+}
+
+.mdhui-goal-image-complete-inner-outline {
+    fill: none;
+    opacity: 0.75;
+    stroke-width: 1;
+}
+
+.mdhui-goal-image-complete-ribbon text {
+    fill: #fff;
+    font-family: var(--mdhui-font-family);
+    font-size: 11px;
+    font-weight: bold;
+}
+
 @keyframes mdhui-goal-image-reveal {
     from {
         opacity: 0;
