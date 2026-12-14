@@ -378,14 +378,23 @@ function GoalImageChart(props: GoalImageChartProps) {
     const renderProgressWedges = () => {
         return <>
             <defs>
-                {imageReady && segmentPaths.slice(0, earnedCount).map((path, index) =>
-                    <clipPath
-                        key={index}
-                        id={`${imageChartClipId}-segment-${index}`}
-                    >
-                        <path d={path} />
-                    </clipPath>
-                )}
+                {imageReady && earnedCount > 0 && <mask
+                    id={`${imageChartClipId}-earned-image`}
+                    x="0" y="0" width="100" height="100"
+                    maskUnits="userSpaceOnUse"
+                    maskContentUnits="userSpaceOnUse"
+                >
+                    {segmentPaths.slice(0, earnedCount).map((path, index) => <path
+                        key={`${image.src}-${index}`}
+                        className="mdhui-goal-image-segment"
+                        d={path}
+                        fill="white"
+                        style={{
+                            animationDelay: `${index * segmentRevealStaggerMs}ms`,
+                            animationDuration: `${segmentRevealDurationMs}ms`
+                        }}
+                    />)}
+                </mask>}
                 <mask
                     id={`${imageChartClipId}-dividers`}
                     x="0" y="0" width="100" height="100"
@@ -429,18 +438,13 @@ function GoalImageChart(props: GoalImageChartProps) {
                         animationDuration: `${segmentRevealDurationMs}ms`
                     }}
                 />)}
-                {imageReady && segmentPaths.slice(0, earnedCount).map((_, index) => <image
-                    key={`image-${index}`}
-                    className="mdhui-goal-image-segment"
+                {imageReady && earnedCount > 0 && <image
+                    key={`image-${image.src}`}
                     href={image.src}
                     x={imageX} y={imageY} width={imageWidth} height={imageHeight}
                     preserveAspectRatio="none"
-                    clipPath={`url(#${imageChartClipId}-segment-${index})`}
-                    style={{
-                        animationDelay: `${index * segmentRevealStaggerMs}ms`,
-                        animationDuration: `${segmentRevealDurationMs}ms`
-                    }}
-                />)}
+                    mask={`url(#${imageChartClipId}-earned-image)`}
+                />}
             </g>
         </>;
     };
