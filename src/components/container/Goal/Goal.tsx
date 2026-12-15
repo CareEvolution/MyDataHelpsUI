@@ -1,4 +1,4 @@
-import React, { CSSProperties, useContext, useEffect, useId, useRef, useState } from 'react';
+import React, { CSSProperties, useContext, useEffect, useId, useState } from 'react';
 import './Goal.css';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -289,34 +289,8 @@ interface GoalImageChartProps {
 function GoalImageChart(props: GoalImageChartProps) {
     const { image, variant, segmentCount, earnedCount, onSegmentColor, offSegmentColor } = props;
 
-    const [imageDimensions, setImageDimensions] = useState<{
-        src: string;
-        width: number;
-        height: number;
-        image: HTMLImageElement;
-    }>();
+    const [imageDimensions, setImageDimensions] = useState<{ src: string; width: number; height: number }>();
     const [imageLoadError, setImageLoadError] = useState<{ src: string; error: Error }>();
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-    const segmentRevealStartTimes = useRef(new Map<number, number>());
-    const completionStartTime = useRef<number>();
-    const imageSegmentCanvasCache = useRef<{
-        src: string;
-        image: HTMLImageElement;
-        width: number;
-        height: number;
-        segmentCount: number;
-        imageX: number;
-        imageY: number;
-        imageWidth: number;
-        imageHeight: number;
-        segments: HTMLCanvasElement[];
-    }>();
-    const previousRevealState = useRef<{
-        src: string;
-        imageReady: boolean;
-        imageFailed: boolean;
-        isComplete: boolean;
-    }>();
 
     useEffect(() => {
         setImageDimensions(undefined);
@@ -334,12 +308,7 @@ function GoalImageChart(props: GoalImageChartProps) {
                 reportLoadError(new Error('Unable to read dimensions for Goal progress image.'));
                 return;
             }
-            setImageDimensions({
-                src: image.src,
-                width: loadedImage.naturalWidth,
-                height: loadedImage.naturalHeight,
-                image: loadedImage
-            });
+            setImageDimensions({ src: image.src, width: loadedImage.naturalWidth, height: loadedImage.naturalHeight });
         };
         loadedImage.onerror = () => {
             if (cancelled) return;
@@ -358,31 +327,22 @@ function GoalImageChart(props: GoalImageChartProps) {
     const outerRadius = 42;
     const innerRadius = 3.5;
 
-    const traceImageSegmentPath = (context: CanvasRenderingContext2D, index: number) => {
-        context.beginPath();
+    const getImageSegmentPath = (index: number) => {
+        const pointAt = (radius: number, angle: number) => {
+            const radians = angle * Math.PI / 180;
+            return `${center + radius * Math.cos(radians)} ${center + radius * Math.sin(radians)}`;
+        };
 
         if (segmentCount === 1) {
-            context.arc(center, center, outerRadius, 0, Math.PI * 2);
-            context.moveTo(center + innerRadius, center);
-            context.arc(center, center, innerRadius, 0, -Math.PI * 2, true);
-            return;
+            return `M ${pointAt(outerRadius, -90)} A ${outerRadius} ${outerRadius} 0 1 1 ${pointAt(outerRadius, 90)} A ${outerRadius} ${outerRadius} 0 1 1 ${pointAt(outerRadius, -90)} Z M ${pointAt(innerRadius, -90)} A ${innerRadius} ${innerRadius} 0 1 0 ${pointAt(innerRadius, 90)} A ${innerRadius} ${innerRadius} 0 1 0 ${pointAt(innerRadius, -90)} Z`;
         }
 
-        const segmentAngle = Math.PI * 2 / segmentCount;
-        const startAngle = -Math.PI / 2 + index * segmentAngle;
-        const endAngle = startAngle + segmentAngle;
+        const segmentAngle = 360 / segmentCount;
+        const startAngle = -90 + index * segmentAngle;
+        const endAngle = -90 + (index + 1) * segmentAngle;
+        const largeArc = segmentAngle > 180 ? 1 : 0;
 
-        context.moveTo(
-            center + outerRadius * Math.cos(startAngle),
-            center + outerRadius * Math.sin(startAngle)
-        );
-        context.arc(center, center, outerRadius, startAngle, endAngle);
-        context.lineTo(
-            center + innerRadius * Math.cos(endAngle),
-            center + innerRadius * Math.sin(endAngle)
-        );
-        context.arc(center, center, innerRadius, endAngle, startAngle, true);
-        context.closePath();
+        return `M ${pointAt(outerRadius, startAngle)} A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${pointAt(outerRadius, endAngle)} L ${pointAt(innerRadius, endAngle)} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${pointAt(innerRadius, startAngle)} Z`;
     };
 
     const dimensions = imageDimensions?.src === image.src ? imageDimensions : undefined;
@@ -397,13 +357,14 @@ function GoalImageChart(props: GoalImageChartProps) {
     const imageX = -(imageWidth - 100) * cropOffset;
     const imageY = -(imageHeight - 100) * cropOffset;
 
+    const segmentPaths = Array.from({ length: segmentCount }, (_, index) => getImageSegmentPath(index));
     const isComplete = segmentCount > 0 && earnedCount === segmentCount && (imageReady || imageFailed);
 
     const accessibilityLabel = imageFailed
         ? 'Progress image unavailable; earned segments are shown in the progress color.'
         : image.alt;
 
-    const segmentRevealDurationMs = 280;
+    const segmentRevealDurationMs = 1;
     const segmentRevealStaggerMs = 70;
     const completionArtworkDelayMs = 80;
     const finalSegmentDelayMs = Math.max(0, earnedCount - 1) * segmentRevealStaggerMs;
@@ -414,232 +375,75 @@ function GoalImageChart(props: GoalImageChartProps) {
 
     const imageChartClipId = `mdhui-goal-image-${useId().replace(/:/g, '')}`;
 
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-
-        const context = canvas.getContext('2d');
-        if (!context) {
-            console.error('Unable to render Goal progress image: 2D canvas is unavailable.');
-            return;
-        }
-
-        const getResolvedCanvasColor = (color: string) => {
-            const previousColor = canvas.style.color;
-            canvas.style.color = color;
-            const resolvedColor = window.getComputedStyle(canvas).color;
-            canvas.style.color = previousColor;
-            return resolvedColor;
-        };
-        const resolvedOnSegmentColor = getResolvedCanvasColor(onSegmentColor);
-        const resolvedOffSegmentColor = getResolvedCanvasColor(offSegmentColor);
-
-        const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-        const revealDurationMs = prefersReducedMotion ? 1 : segmentRevealDurationMs;
-        const revealStaggerMs = prefersReducedMotion ? 0 : segmentRevealStaggerMs;
-        const now = performance.now();
-        const previous = previousRevealState.current;
-        const hasImageState = imageReady || imageFailed;
-        const previousHadImageState = previous?.imageReady || previous?.imageFailed || false;
-        const newRevealSequence = !previous
-            || previous.src !== image.src
-            || (hasImageState && !previousHadImageState);
-
-        if (newRevealSequence) {
-            segmentRevealStartTimes.current.clear();
-            if (hasImageState) {
-                for (let index = 0; index < earnedCount; index++) {
-                    segmentRevealStartTimes.current.set(index, now + index * revealStaggerMs);
-                }
-            }
-        } else {
-            for (let index = 0; index < earnedCount; index++) {
-                if (!segmentRevealStartTimes.current.has(index)) {
-                    segmentRevealStartTimes.current.set(index, now + index * revealStaggerMs);
-                }
-            }
-            for (const index of segmentRevealStartTimes.current.keys()) {
-                if (index >= earnedCount) segmentRevealStartTimes.current.delete(index);
-            }
-        }
-
-        if (isComplete && !previous?.isComplete) {
-            completionStartTime.current = now;
-        } else if (!isComplete) {
-            completionStartTime.current = undefined;
-        }
-
-        previousRevealState.current = {
-            src: image.src,
-            imageReady,
-            imageFailed,
-            isComplete
-        };
-
-        const bounds = canvas.getBoundingClientRect();
-        const pixelRatio = window.devicePixelRatio || 1;
-        const canvasWidth = Math.max(1, Math.round((bounds.width || 100) * pixelRatio));
-        const canvasHeight = Math.max(1, Math.round((bounds.height || 100) * pixelRatio));
-        if (canvas.width !== canvasWidth) canvas.width = canvasWidth;
-        if (canvas.height !== canvasHeight) canvas.height = canvasHeight;
-
-        const scaleX = canvasWidth / 100;
-        const scaleY = canvasHeight / 100;
-        context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
-
-        if (imageReady && dimensions) {
-            const cachedSegments = imageSegmentCanvasCache.current;
-            const cacheMatches = cachedSegments
-                && cachedSegments.src === image.src
-                && cachedSegments.image === dimensions.image
-                && cachedSegments.width === canvasWidth
-                && cachedSegments.height === canvasHeight
-                && cachedSegments.segmentCount === segmentCount
-                && cachedSegments.imageX === imageX
-                && cachedSegments.imageY === imageY
-                && cachedSegments.imageWidth === imageWidth
-                && cachedSegments.imageHeight === imageHeight;
-
-            if (!cacheMatches) {
-                const segments: HTMLCanvasElement[] = [];
-                for (let index = 0; index < segmentCount; index++) {
-                    const segmentCanvas = document.createElement('canvas');
-                    segmentCanvas.width = canvasWidth;
-                    segmentCanvas.height = canvasHeight;
-                    const segmentContext = segmentCanvas.getContext('2d');
-                    if (!segmentContext) {
-                        console.error('Unable to render Goal progress image: 2D canvas is unavailable.');
-                        return;
-                    }
-
-                    segmentContext.setTransform(scaleX, 0, 0, scaleY, 0, 0);
-                    traceImageSegmentPath(segmentContext, index);
-                    segmentContext.clip();
-                    segmentContext.drawImage(dimensions.image, imageX, imageY, imageWidth, imageHeight);
-                    segments.push(segmentCanvas);
-                }
-
-                imageSegmentCanvasCache.current = {
-                    src: image.src,
-                    image: dimensions.image,
-                    width: canvasWidth,
-                    height: canvasHeight,
-                    segmentCount,
-                    imageX,
-                    imageY,
-                    imageWidth,
-                    imageHeight,
-                    segments
-                };
-            }
-        } else {
-            imageSegmentCanvasCache.current = undefined;
-        }
-
-        const imageSegmentCanvases = imageSegmentCanvasCache.current?.segments ?? [];
-        let frameId: number | undefined;
-        const drawFrame = (time: number) => {
-            context.clearRect(0, 0, 100, 100);
-
-            for (let index = 0; index < segmentCount; index++) {
-                traceImageSegmentPath(context, index);
-                context.fillStyle = resolvedOffSegmentColor;
-                context.fill();
-            }
-
-            let lastRevealEndTime = time;
-            for (let index = 0; index < earnedCount; index++) {
-                const startTime = segmentRevealStartTimes.current.get(index);
-                if (startTime === undefined) continue;
-
-                const linearProgress = prefersReducedMotion
-                    ? 1
-                    : Math.min(1, Math.max(0, (time - startTime) / revealDurationMs));
-                const progress = 1 - Math.pow(1 - linearProgress, 3);
-                lastRevealEndTime = Math.max(lastRevealEndTime, startTime + revealDurationMs);
-                if (progress === 0) continue;
-
-                context.save();
-                if (imageReady) {
-                    context.globalAlpha = progress;
-                    const segmentCanvas = imageSegmentCanvases[index];
-                    if (segmentCanvas) context.drawImage(segmentCanvas, 0, 0, 100, 100);
-                } else if (imageFailed) {
-                    traceImageSegmentPath(context, index);
-                    context.globalAlpha = progress;
-                    context.fillStyle = resolvedOnSegmentColor;
-                    context.fill();
-                }
-                context.restore();
-            }
-
-            let dividerCutoutOpacity = 1;
-            const completionStart = completionStartTime.current;
-            if (isComplete) {
-                if (prefersReducedMotion) {
-                    dividerCutoutOpacity = 0;
-                } else if (completionStart !== undefined) {
-                    const fadeElapsed = time - completionStart - completionTransitionDelayMs;
-                    const linearFadeProgress = Math.min(1, Math.max(0, fadeElapsed / 400));
-                    const fadeProgress = 1 - Math.pow(1 - linearFadeProgress, 3);
-                    dividerCutoutOpacity = 1 - fadeProgress;
-                }
-            }
-
-            if (segmentCount > 1 && dividerCutoutOpacity > 0) {
-                context.save();
-                context.globalCompositeOperation = 'destination-out';
-                context.globalAlpha = dividerCutoutOpacity;
-                context.lineWidth = 1.5;
-                context.beginPath();
-                for (let index = 0; index < segmentCount; index++) {
-                    const angle = (-90 + index * 360 / segmentCount) * Math.PI / 180;
-                    context.moveTo(
-                        center + innerRadius * Math.cos(angle),
-                        center + innerRadius * Math.sin(angle)
-                    );
-                    context.lineTo(
-                        center + outerRadius * Math.cos(angle),
-                        center + outerRadius * Math.sin(angle)
-                    );
-                }
-                context.stroke();
-                context.restore();
-            }
-
-            const dividerFadeEndTime = completionStart === undefined
-                ? time
-                : completionStart + completionTransitionDelayMs + 400;
-            const shouldContinueAnimating = !prefersReducedMotion
-                && (time < lastRevealEndTime || (isComplete && time < dividerFadeEndTime));
-            if (shouldContinueAnimating) {
-                frameId = requestAnimationFrame(drawFrame);
-            }
-        };
-
-        drawFrame(now);
-        return () => {
-            if (frameId !== undefined) cancelAnimationFrame(frameId);
-        };
-    }, [
-        completionTransitionDelayMs,
-        dimensions,
-        earnedCount,
-        image.src,
-        imageFailed,
-        imageReady,
-        imageX,
-        imageY,
-        imageWidth,
-        imageHeight,
-        isComplete,
-        offSegmentColor,
-        onSegmentColor,
-        segmentCount,
-        segmentRevealDurationMs,
-        segmentRevealStaggerMs,
-        variant
-    ]);
+    const renderProgressWedges = () => {
+        return <>
+            <defs>
+                {imageReady && segmentPaths.slice(0, earnedCount).map((path, index) =>
+                    <clipPath
+                        key={index}
+                        id={`${imageChartClipId}-segment-${index}`}
+                    >
+                        <path d={path} />
+                    </clipPath>
+                )}
+                <mask
+                    id={`${imageChartClipId}-dividers`}
+                    x="0" y="0" width="100" height="100"
+                    maskUnits="userSpaceOnUse"
+                    maskContentUnits="userSpaceOnUse"
+                >
+                    <circle cx={center} cy={center} r={outerRadius} fill="white" />
+                    {segmentCount > 1 && Array.from({ length: segmentCount }, (_, index) => {
+                        const radians = (-90 + index * 360 / segmentCount) * Math.PI / 180;
+                        return <line
+                            key={`${image.src}-${index}`}
+                            className="mdhui-goal-image-divider"
+                            x1={center + innerRadius * Math.cos(radians)}
+                            y1={center + innerRadius * Math.sin(radians)}
+                            x2={center + outerRadius * Math.cos(radians)}
+                            y2={center + outerRadius * Math.sin(radians)}
+                            stroke="black"
+                            strokeWidth={1.5}
+                            style={isComplete ? { animationDelay: completionTransitionDelay } : undefined}
+                        />;
+                    })}
+                </mask>
+            </defs>
+            <g
+                className={imageFailed && isComplete ? 'mdhui-goal-image-failed-progress completion-fade-out' : undefined}
+                mask={`url(#${imageChartClipId}-dividers)`}
+                style={imageFailed && isComplete ? { animationDelay: completionTransitionDelay } : undefined}
+            >
+                {segmentPaths.map((path, index) => <path
+                    key={`off-${index}`}
+                    d={path}
+                    fill={offSegmentColor}
+                />)}
+                {imageFailed && segmentPaths.slice(0, earnedCount).map((path, index) => <path
+                    key={`earned-${index}`}
+                    className="mdhui-goal-image-segment"
+                    d={path}
+                    fill={onSegmentColor}
+                    style={{
+                        animationDelay: `${index * segmentRevealStaggerMs}ms`,
+                        animationDuration: `${segmentRevealDurationMs}ms`
+                    }}
+                />)}
+                {imageReady && segmentPaths.slice(0, earnedCount).map((_, index) => <image
+                    key={`image-${image.src}-${index}`}
+                    className="mdhui-goal-image-segment"
+                    href={image.src}
+                    x={imageX} y={imageY} width={imageWidth} height={imageHeight}
+                    preserveAspectRatio="none"
+                    clipPath={`url(#${imageChartClipId}-segment-${index})`}
+                    style={{
+                        animationDelay: `${index * segmentRevealStaggerMs}ms`,
+                        animationDuration: `${segmentRevealDurationMs}ms`
+                    }}
+                />)}
+            </g>
+        </>;
+    };
 
     const renderCompletedImage = () => {
         return <>
@@ -767,19 +571,14 @@ function GoalImageChart(props: GoalImageChartProps) {
     };
 
     return <div className={`mdhui-goal-chart ${variant}`}>
-        <canvas
-            ref={canvasRef}
-            className={`mdhui-goal-image-canvas${imageFailed && isComplete ? ' mdhui-goal-image-failed-progress completion-fade-out' : ''}`}
-            style={imageFailed && isComplete ? { animationDelay: completionTransitionDelay } : undefined}
-            aria-hidden="true"
-        />
         <svg
-            className="mdhui-goal-image-chart"
+            className={`mdhui-goal-image-chart${isComplete ? ' completion-timeline' : ''}`}
             viewBox="0 0 100 100"
             role={accessibilityLabel ? 'img' : undefined}
             aria-label={accessibilityLabel}
             aria-hidden={!accessibilityLabel}
         >
+            {renderProgressWedges()}
             {isComplete && imageReady && renderCompletedImage()}
             {isComplete && imageFailed && renderFailureCheckmark()}
             {renderProgressOutline()}
