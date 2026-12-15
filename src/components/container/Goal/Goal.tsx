@@ -17,6 +17,8 @@ export interface GoalProgressImage {
     position?: number;
     /** Optional text shown on the ribbon when every progress slice is earned. */
     completeText?: string;
+    /** Uses a static PNG crop of the source image on completion instead of the original image. */
+    suppressAnimation?: boolean;
 }
 
 export interface GoalColorConfiguration {
@@ -456,15 +458,16 @@ function GoalImageChart(props: GoalImageChartProps) {
 
     const renderCompletedImage = (completedImage: ResizedCroppedImage) => {
         const cropScale = 100 / completedImage.cropSize;
+        const useStaticImage = image.suppressAnimation === true;
 
         return <image
             key="complete-image"
             className="mdhui-goal-image-complete-image completion-fade-in"
-            href={image.src}
-            x={-completedImage.cropX * cropScale}
-            y={-completedImage.cropY * cropScale}
-            width={completedImage.sourceWidth * cropScale}
-            height={completedImage.sourceHeight * cropScale}
+            href={useStaticImage ? completedImage.dataUrl : image.src}
+            x={useStaticImage ? 0 : -completedImage.cropX * cropScale}
+            y={useStaticImage ? 0 : -completedImage.cropY * cropScale}
+            width={useStaticImage ? 100 : completedImage.sourceWidth * cropScale}
+            height={useStaticImage ? 100 : completedImage.sourceHeight * cropScale}
             preserveAspectRatio="none"
             clipPath={`url(#${imageChartClipId}-complete)`}
             style={{ animationDelay: completionArtworkDelay }}
