@@ -30,18 +30,32 @@
     width: 56px;
 }
 
+.mdhui-goal-image-progress,
+.mdhui-goal-image-segment,
 .mdhui-goal-image-chart {
     display: block;
     height: 100%;
     overflow: visible;
+    left: 0;
+    position: absolute;
+    top: 0;
     width: 100%;
+}
+
+.mdhui-goal-image-progress {
+    z-index: 0;
 }
 
 .mdhui-goal-image-segment {
     animation: mdhui-goal-image-reveal 280ms ease-out both;
+    z-index: 1;
 }
 
-.mdhui-goal-image-chart.completion-timeline .mdhui-goal-image-divider {
+.mdhui-goal-image-chart {
+    z-index: 2;
+}
+
+.mdhui-goal-image-divider-mask.completion-timeline .mdhui-goal-image-divider {
     animation: mdhui-goal-divider-fade 400ms ease-out both;
 }
 
@@ -225,7 +239,7 @@
 
     .mdhui-goal-image-complete-image.completion-fade-in,
     .mdhui-goal-image-unavailable.completion-fade-in,
-    .mdhui-goal-image-chart.completion-timeline .mdhui-goal-image-divider,
+    .mdhui-goal-image-divider-mask.completion-timeline .mdhui-goal-image-divider,
     .mdhui-goal-image-outline.complete.early-completion-fade-in,
     .mdhui-goal-image-outline.completion-fade-out,
     .mdhui-goal-image-failed-progress.completion-fade-out,

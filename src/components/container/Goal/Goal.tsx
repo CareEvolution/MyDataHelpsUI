@@ -375,73 +375,91 @@ function GoalImageChart(props: GoalImageChartProps) {
 
     const imageChartClipId = `mdhui-goal-image-${useId().replace(/:/g, '')}`;
 
+    const renderDividerMask = (id: string) => {
+        return <mask
+            id={id}
+            className={`mdhui-goal-image-divider-mask${isComplete ? ' completion-timeline' : ''}`}
+            x="0" y="0" width="100" height="100"
+            maskUnits="userSpaceOnUse"
+            maskContentUnits="userSpaceOnUse"
+        >
+            <circle cx={center} cy={center} r={outerRadius} fill="white" />
+            {segmentCount > 1 && Array.from({ length: segmentCount }, (_, index) => {
+                const radians = (-90 + index * 360 / segmentCount) * Math.PI / 180;
+                return <line
+                    key={`${image.src}-${index}`}
+                    className="mdhui-goal-image-divider"
+                    x1={center + innerRadius * Math.cos(radians)}
+                    y1={center + innerRadius * Math.sin(radians)}
+                    x2={center + outerRadius * Math.cos(radians)}
+                    y2={center + outerRadius * Math.sin(radians)}
+                    stroke="black"
+                    strokeWidth={1.5}
+                    style={isComplete ? { animationDelay: completionTransitionDelay } : undefined}
+                />;
+            })}
+        </mask>;
+    };
+
     const renderProgressWedges = () => {
         return <>
-            <defs>
-                {imageReady && segmentPaths.slice(0, earnedCount).map((path, index) =>
-                    <clipPath
-                        key={index}
-                        id={`${imageChartClipId}-segment-${index}`}
-                    >
-                        <path d={path} />
-                    </clipPath>
-                )}
-                <mask
-                    id={`${imageChartClipId}-dividers`}
-                    x="0" y="0" width="100" height="100"
-                    maskUnits="userSpaceOnUse"
-                    maskContentUnits="userSpaceOnUse"
-                >
-                    <circle cx={center} cy={center} r={outerRadius} fill="white" />
-                    {segmentCount > 1 && Array.from({ length: segmentCount }, (_, index) => {
-                        const radians = (-90 + index * 360 / segmentCount) * Math.PI / 180;
-                        return <line
-                            key={`${image.src}-${index}`}
-                            className="mdhui-goal-image-divider"
-                            x1={center + innerRadius * Math.cos(radians)}
-                            y1={center + innerRadius * Math.sin(radians)}
-                            x2={center + outerRadius * Math.cos(radians)}
-                            y2={center + outerRadius * Math.sin(radians)}
-                            stroke="black"
-                            strokeWidth={1.5}
-                            style={isComplete ? { animationDelay: completionTransitionDelay } : undefined}
-                        />;
-                    })}
-                </mask>
-            </defs>
-            <g
-                className={imageFailed && isComplete ? 'mdhui-goal-image-failed-progress completion-fade-out' : undefined}
-                mask={`url(#${imageChartClipId}-dividers)`}
-                style={imageFailed && isComplete ? { animationDelay: completionTransitionDelay } : undefined}
+            <svg
+                className="mdhui-goal-image-progress"
+                viewBox="0 0 100 100"
+                role={accessibilityLabel ? 'img' : undefined}
+                aria-label={accessibilityLabel}
+                aria-hidden={!accessibilityLabel}
             >
-                {segmentPaths.map((path, index) => <path
-                    key={`off-${index}`}
-                    d={path}
-                    fill={offSegmentColor}
-                />)}
-                {imageFailed && segmentPaths.slice(0, earnedCount).map((path, index) => <path
-                    key={`earned-${index}`}
-                    className="mdhui-goal-image-segment"
-                    d={path}
-                    fill={onSegmentColor}
+                <defs>
+                    {renderDividerMask(`${imageChartClipId}-dividers`)}
+                </defs>
+                <g
+                    className={imageFailed && isComplete ? 'mdhui-goal-image-failed-progress completion-fade-out' : undefined}
+                    mask={`url(#${imageChartClipId}-dividers)`}
+                    style={imageFailed && isComplete ? { animationDelay: completionTransitionDelay } : undefined}
+                >
+                    {segmentPaths.map((path, index) => <path
+                        key={`off-${index}`}
+                        d={path}
+                        fill={offSegmentColor}
+                    />)}
+                </g>
+            </svg>
+            {(imageReady || imageFailed) && segmentPaths.slice(0, earnedCount).map((path, index) => {
+                const dividerMaskId = `${imageChartClipId}-segment-${index}-dividers`;
+                const segmentClipId = `${imageChartClipId}-segment-${index}`;
+
+                return <svg
+                    key={`segment-${image.src}-${index}`}
+                    className={`mdhui-goal-image-segment${isComplete ? ' completion-timeline' : ''}`}
+                    viewBox="0 0 100 100"
+                    aria-hidden="true"
                     style={{
                         animationDelay: `${index * segmentRevealStaggerMs}ms`,
                         animationDuration: `${segmentRevealDurationMs}ms`
                     }}
-                />)}
-                {imageReady && segmentPaths.slice(0, earnedCount).map((_, index) => <image
-                    key={`image-${image.src}-${index}`}
-                    className="mdhui-goal-image-segment"
-                    href={image.src}
-                    x={imageX} y={imageY} width={imageWidth} height={imageHeight}
-                    preserveAspectRatio="none"
-                    clipPath={`url(#${imageChartClipId}-segment-${index})`}
-                    style={{
-                        animationDelay: `${index * segmentRevealStaggerMs}ms`,
-                        animationDuration: `${segmentRevealDurationMs}ms`
-                    }}
-                />)}
-            </g>
+                >
+                    <defs>
+                        {imageReady && <clipPath id={segmentClipId}>
+                            <path d={path} />
+                        </clipPath>}
+                        {renderDividerMask(dividerMaskId)}
+                    </defs>
+                    <g
+                        className={imageFailed && isComplete ? 'mdhui-goal-image-failed-progress completion-fade-out' : undefined}
+                        mask={`url(#${dividerMaskId})`}
+                        style={imageFailed && isComplete ? { animationDelay: completionTransitionDelay } : undefined}
+                    >
+                        {imageFailed && <path d={path} fill={onSegmentColor} />}
+                        {imageReady && <image
+                            href={image.src}
+                            x={imageX} y={imageY} width={imageWidth} height={imageHeight}
+                            preserveAspectRatio="none"
+                            clipPath={`url(#${segmentClipId})`}
+                        />}
+                    </g>
+                </svg>;
+            })}
         </>;
     };
 
@@ -571,14 +589,12 @@ function GoalImageChart(props: GoalImageChartProps) {
     };
 
     return <div className={`mdhui-goal-chart ${variant}`}>
+        {renderProgressWedges()}
         <svg
-            className={`mdhui-goal-image-chart${isComplete ? ' completion-timeline' : ''}`}
+            className="mdhui-goal-image-chart"
             viewBox="0 0 100 100"
-            role={accessibilityLabel ? 'img' : undefined}
-            aria-label={accessibilityLabel}
-            aria-hidden={!accessibilityLabel}
+            aria-hidden="true"
         >
-            {renderProgressWedges()}
             {isComplete && imageReady && renderCompletedImage()}
             {isComplete && imageFailed && renderFailureCheckmark()}
             {renderProgressOutline()}
