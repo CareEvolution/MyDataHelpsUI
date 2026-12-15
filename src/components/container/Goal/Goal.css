@@ -30,19 +30,24 @@
     width: 56px;
 }
 
+.mdhui-goal-image-canvas {
+    display: block;
+    height: 100%;
+    left: 0;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    width: 100%;
+    z-index: 0;
+}
+
 .mdhui-goal-image-chart {
     display: block;
     height: 100%;
     overflow: visible;
+    position: relative;
     width: 100%;
-}
-
-.mdhui-goal-image-segment {
-    animation: mdhui-goal-image-reveal 1ms steps(1, end) both;
-}
-
-.mdhui-goal-image-chart.completion-timeline .mdhui-goal-image-divider {
-    animation: mdhui-goal-divider-fade 400ms ease-out both;
+    z-index: 1;
 }
 
 .mdhui-goal-image-complete-image.completion-fade-in,
@@ -112,26 +117,6 @@
     fill: #fff;
     font-size: 12px;
     font-weight: bold;
-}
-
-@keyframes mdhui-goal-image-reveal {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes mdhui-goal-divider-fade {
-    from {
-        stroke-opacity: 1;
-    }
-
-    to {
-        stroke-opacity: 0;
-    }
 }
 
 @keyframes mdhui-goal-completion-fade-in {
@@ -218,14 +203,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mdhui-goal-image-segment {
-        animation-delay: 0ms !important;
-        animation-duration: 1ms !important;
-    }
-
     .mdhui-goal-image-complete-image.completion-fade-in,
     .mdhui-goal-image-unavailable.completion-fade-in,
-    .mdhui-goal-image-chart.completion-timeline .mdhui-goal-image-divider,
     .mdhui-goal-image-outline.complete.early-completion-fade-in,
     .mdhui-goal-image-outline.completion-fade-out,
     .mdhui-goal-image-failed-progress.completion-fade-out,
