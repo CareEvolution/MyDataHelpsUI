@@ -289,50 +289,63 @@ interface GoalImageChartProps {
 function GoalImageChart(props: GoalImageChartProps) {
     const { image, variant, segmentCount, earnedCount, onSegmentColor, offSegmentColor } = props;
 
-    const [imageDimensions, setImageDimensions] = useState<{
+    const [imageRendering, setImageRendering] = useState<{
         src: string;
         position: number;
         variant?: 'compact';
-        width: number;
-        height: number;
         renderedSrc: string;
+        segmentCount: number;
+        slices: string[];
     }>();
     const [imageLoadError, setImageLoadError] = useState<{ src: string; error: Error }>();
     const requestedPosition = image.position ?? 50;
     const cropOffset = (Number.isFinite(requestedPosition) ? Math.max(0, Math.min(requestedPosition, 100)) : 50) / 100;
+    const center = 50;
+    const outerRadius = 42;
+    const innerRadius = 3.5;
+
+    const traceCanvasSegmentPath = (context: CanvasRenderingContext2D, index: number) => {
+        context.beginPath();
+
+        if (segmentCount === 1) {
+            context.arc(center, center, outerRadius, 0, Math.PI * 2);
+            context.moveTo(center + innerRadius, center);
+            context.arc(center, center, innerRadius, 0, -Math.PI * 2, true);
+            return;
+        }
+
+        const segmentAngle = Math.PI * 2 / segmentCount;
+        const startAngle = -Math.PI / 2 + index * segmentAngle;
+        const endAngle = startAngle + segmentAngle;
+
+        context.moveTo(
+            center + outerRadius * Math.cos(startAngle),
+            center + outerRadius * Math.sin(startAngle)
+        );
+        context.arc(center, center, outerRadius, startAngle, endAngle);
+        context.lineTo(
+            center + innerRadius * Math.cos(endAngle),
+            center + innerRadius * Math.sin(endAngle)
+        );
+        context.arc(center, center, innerRadius, endAngle, startAngle, true);
+        context.closePath();
+    };
 
     useEffect(() => {
-        setImageDimensions(undefined);
+        setImageRendering(undefined);
         setImageLoadError(undefined);
 
         let cancelled = false;
-        let objectUrl: string | undefined;
         let activeImage: HTMLImageElement | undefined = new Image();
-        let activeResizedImage: HTMLImageElement | undefined;
         const releaseActiveImage = () => {
             if (!activeImage) return;
             activeImage.onload = null;
             activeImage.onerror = null;
             activeImage = undefined;
         };
-        const releaseResizedImage = () => {
-            if (!activeResizedImage) return;
-            activeResizedImage.onload = null;
-            activeResizedImage.onerror = null;
-            activeResizedImage = undefined;
-        };
         const reportLoadError = (error: Error) => {
-            console.error('Goal progress image failed to load; showing earned progress in segment colors.', error);
+            console.error('Goal progress image is unavailable; showing earned progress in segment colors.', error);
             setImageLoadError({ src: image.src, error });
-        };
-        const reportResizeError = (error: Error) => {
-            if (cancelled) return;
-            releaseResizedImage();
-            if (objectUrl) {
-                URL.revokeObjectURL(objectUrl);
-                objectUrl = undefined;
-            }
-            reportLoadError(error);
         };
 
         activeImage.onload = () => {
@@ -348,71 +361,72 @@ function GoalImageChart(props: GoalImageChartProps) {
                 return;
             }
 
-            const cropSize = Math.min(sourceWidth, sourceHeight);
-            const targetSize = Math.max(1, Math.min(
-                cropSize,
-                Math.ceil((variant === 'compact' ? 56 : 80) * (window.devicePixelRatio || 1))
-            ));
-            const canvas = document.createElement('canvas');
-            canvas.width = targetSize;
-            canvas.height = targetSize;
-            const context = canvas.getContext('2d');
-            if (!context) {
-                releaseActiveImage();
-                reportLoadError(new Error('Unable to create a 2D canvas for Goal image resizing.'));
-                return;
-            }
-
-            const cropX = (sourceWidth - cropSize) * cropOffset;
-            const cropY = (sourceHeight - cropSize) * cropOffset;
             try {
-                context.drawImage(loadedImage, cropX, cropY, cropSize, cropSize, 0, 0, targetSize, targetSize);
-            } catch (error) {
-                releaseActiveImage();
-                reportLoadError(error instanceof Error ? error : new Error('Unable to resize Goal progress image.'));
-                return;
-            }
-            releaseActiveImage();
+                const cropSize = Math.min(sourceWidth, sourceHeight);
+                const targetSize = Math.max(1, Math.min(
+                    cropSize,
+                    Math.ceil((variant === 'compact' ? 56 : 80) * (window.devicePixelRatio || 1))
+                ));
+                const canvas = document.createElement('canvas');
+                canvas.width = targetSize;
+                canvas.height = targetSize;
+                const context = canvas.getContext('2d');
+                if (!context) {
+                    releaseActiveImage();
+                    reportLoadError(new Error('Unable to create a 2D canvas for Goal image resizing.'));
+                    return;
+                }
 
-            if (typeof canvas.toBlob !== 'function') {
-                reportLoadError(new Error('Canvas image export is unavailable.'));
-                return;
-            }
+                context.setTransform(targetSize / 100, 0, 0, targetSize / 100, 0, 0);
+                const cropX = (sourceWidth - cropSize) * cropOffset;
+                const cropY = (sourceHeight - cropSize) * cropOffset;
+                context.drawImage(loadedImage, cropX, cropY, cropSize, cropSize, 0, 0, 100, 100);
+                const renderedSrc = canvas.toDataURL('image/png');
+                const slices: string[] = [];
 
-            try {
-                canvas.toBlob(blob => {
-                    if (cancelled) return;
-                    if (!blob) {
-                        reportLoadError(new Error('Canvas image export returned no data.'));
-                        return;
+                for (let index = 0; index < segmentCount; index++) {
+                    context.clearRect(0, 0, 100, 100);
+                    context.save();
+                    traceCanvasSegmentPath(context, index);
+                    context.clip();
+                    context.drawImage(loadedImage, cropX, cropY, cropSize, cropSize, 0, 0, 100, 100);
+                    context.restore();
+
+                    if (segmentCount > 1) {
+                        context.save();
+                        context.globalCompositeOperation = 'destination-out';
+                        context.lineWidth = 1.5;
+                        context.beginPath();
+                        for (let dividerIndex = 0; dividerIndex < segmentCount; dividerIndex++) {
+                            const angle = (-90 + dividerIndex * 360 / segmentCount) * Math.PI / 180;
+                            context.moveTo(
+                                center + innerRadius * Math.cos(angle),
+                                center + innerRadius * Math.sin(angle)
+                            );
+                            context.lineTo(
+                                center + outerRadius * Math.cos(angle),
+                                center + outerRadius * Math.sin(angle)
+                            );
+                        }
+                        context.stroke();
+                        context.restore();
                     }
 
-                    try {
-                        objectUrl = URL.createObjectURL(blob);
-                        const resizedSrc = objectUrl;
-                        activeResizedImage = new Image();
-                        activeResizedImage.onload = () => {
-                            if (cancelled) return;
-                            releaseResizedImage();
-                            setImageDimensions({
-                                src: image.src,
-                                position: cropOffset,
-                                variant,
-                                width: targetSize,
-                                height: targetSize,
-                                renderedSrc: resizedSrc
-                            });
-                        };
-                        activeResizedImage.onerror = () => {
-                            reportResizeError(new Error('Unable to decode resized Goal progress image.'));
-                        };
-                        activeResizedImage.src = resizedSrc;
-                    } catch (error) {
-                        reportResizeError(error instanceof Error ? error : new Error('Unable to create a resized Goal image URL.'));
-                    }
-                }, 'image/png');
+                    slices.push(canvas.toDataURL('image/png'));
+                }
+
+                releaseActiveImage();
+                setImageRendering({
+                    src: image.src,
+                    position: cropOffset,
+                    variant,
+                    renderedSrc,
+                    segmentCount,
+                    slices
+                });
             } catch (error) {
-                reportResizeError(error instanceof Error ? error : new Error('Unable to export the resized Goal image.'));
+                releaseActiveImage();
+                reportLoadError(error instanceof Error ? error : new Error(String(error)));
             }
         };
         activeImage.onerror = () => {
@@ -426,14 +440,8 @@ function GoalImageChart(props: GoalImageChartProps) {
         return () => {
             cancelled = true;
             releaseActiveImage();
-            releaseResizedImage();
-            if (objectUrl) URL.revokeObjectURL(objectUrl);
         };
-    }, [cropOffset, image.src, variant]);
-
-    const center = 50;
-    const outerRadius = 42;
-    const innerRadius = 3.5;
+    }, [cropOffset, image.src, segmentCount, variant]);
 
     const getImageSegmentPath = (index: number) => {
         const pointAt = (radius: number, angle: number) => {
@@ -453,20 +461,16 @@ function GoalImageChart(props: GoalImageChartProps) {
         return `M ${pointAt(outerRadius, startAngle)} A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${pointAt(outerRadius, endAngle)} L ${pointAt(innerRadius, endAngle)} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${pointAt(innerRadius, startAngle)} Z`;
     };
 
-    const dimensions = imageDimensions?.src === image.src
-        && imageDimensions.position === cropOffset
-        && imageDimensions.variant === variant
-        ? imageDimensions
+    const imageData = imageRendering?.src === image.src
+        && imageRendering.position === cropOffset
+        && imageRendering.variant === variant
+        && imageRendering.segmentCount === segmentCount
+        ? imageRendering
         : undefined;
     const imageFailed = imageLoadError?.src === image.src;
-    const imageReady = !!dimensions && !imageFailed;
-
-    const imageScale = dimensions ? Math.max(100 / dimensions.width, 100 / dimensions.height) : 1;
-    const imageWidth = dimensions ? dimensions.width * imageScale : 100;
-    const imageHeight = dimensions ? dimensions.height * imageScale : 100;
-    const imageX = -(imageWidth - 100) * cropOffset;
-    const imageY = -(imageHeight - 100) * cropOffset;
-    const renderedImageSrc = dimensions?.renderedSrc ?? image.src;
+    const imageReady = !!imageData && !imageFailed;
+    const renderedImageSrc = imageData?.renderedSrc ?? image.src;
+    const imageSlices = imageData?.slices ?? [];
 
     const segmentPaths = Array.from({ length: segmentCount }, (_, index) => getImageSegmentPath(index));
     const isComplete = segmentCount > 0 && earnedCount === segmentCount && (imageReady || imageFailed);
@@ -536,41 +540,40 @@ function GoalImageChart(props: GoalImageChartProps) {
                     />)}
                 </g>
             </svg>
-            {(imageReady || imageFailed) && segmentPaths.slice(0, earnedCount).map((path, index) => {
-                const dividerMaskId = `${imageChartClipId}-segment-${index}-dividers`;
-                const segmentClipId = `${imageChartClipId}-segment-${index}`;
-
-                return <svg
+            {imageReady && imageSlices.slice(0, earnedCount).map((slice, index) =>
+                <img
                     key={`segment-${image.src}-${index}`}
-                    className={`mdhui-goal-image-segment${isComplete ? ' completion-timeline' : ''}`}
-                    viewBox="0 0 100 100"
+                    className="mdhui-goal-image-segment"
+                    src={slice}
+                    alt=""
                     aria-hidden="true"
                     style={{
                         animationDelay: `${index * segmentRevealStaggerMs}ms`,
                         animationDuration: `${segmentRevealDurationMs}ms`
                     }}
+                />
+            )}
+            {imageFailed && <svg
+                className="mdhui-goal-image-failed-segments"
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+            >
+                <g
+                    className={isComplete ? 'mdhui-goal-image-failed-progress completion-fade-out' : undefined}
+                    style={isComplete ? { animationDelay: completionTransitionDelay } : undefined}
                 >
-                    <defs>
-                        {imageReady && <clipPath id={segmentClipId}>
-                            <path d={path} />
-                        </clipPath>}
-                        {renderDividerMask(dividerMaskId)}
-                    </defs>
-                    <g
-                        className={imageFailed && isComplete ? 'mdhui-goal-image-failed-progress completion-fade-out' : undefined}
-                        mask={`url(#${dividerMaskId})`}
-                        style={imageFailed && isComplete ? { animationDelay: completionTransitionDelay } : undefined}
-                    >
-                        {imageFailed && <path d={path} fill={onSegmentColor} />}
-                        {imageReady && <image
-                            href={renderedImageSrc}
-                            x={imageX} y={imageY} width={imageWidth} height={imageHeight}
-                            preserveAspectRatio="none"
-                            clipPath={`url(#${segmentClipId})`}
-                        />}
-                    </g>
-                </svg>;
-            })}
+                    {segmentPaths.slice(0, earnedCount).map((path, index) => <path
+                        key={`earned-${index}`}
+                        className="mdhui-goal-image-failed-segment"
+                        d={path}
+                        fill={onSegmentColor}
+                        style={{
+                            animationDelay: `${index * segmentRevealStaggerMs}ms`,
+                            animationDuration: `${segmentRevealDurationMs}ms`
+                        }}
+                    />)}
+                </g>
+            </svg>}
         </>;
     };
 
@@ -585,7 +588,7 @@ function GoalImageChart(props: GoalImageChartProps) {
                 key="complete-image"
                 className="mdhui-goal-image-complete-image completion-fade-in"
                 href={renderedImageSrc}
-                x={imageX} y={imageY} width={imageWidth} height={imageHeight}
+                x="0" y="0" width="100" height="100"
                 preserveAspectRatio="none"
                 clipPath={`url(#${imageChartClipId}-complete)`}
                 style={{ animationDelay: completionArtworkDelay }}

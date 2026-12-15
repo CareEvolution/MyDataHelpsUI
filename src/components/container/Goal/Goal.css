@@ -32,6 +32,7 @@
 
 .mdhui-goal-image-progress,
 .mdhui-goal-image-segment,
+.mdhui-goal-image-failed-segments,
 .mdhui-goal-image-chart {
     display: block;
     height: 100%;
@@ -49,6 +50,14 @@
 .mdhui-goal-image-segment {
     animation: mdhui-goal-image-reveal 280ms ease-out both;
     z-index: 1;
+}
+
+.mdhui-goal-image-failed-segments {
+    z-index: 1;
+}
+
+.mdhui-goal-image-failed-segment {
+    animation: mdhui-goal-image-reveal 280ms ease-out both;
 }
 
 .mdhui-goal-image-chart {
@@ -232,7 +241,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mdhui-goal-image-segment {
+    .mdhui-goal-image-segment,
+    .mdhui-goal-image-failed-segment {
         animation-delay: 0ms !important;
         animation-duration: 1ms !important;
     }
