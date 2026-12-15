@@ -37,12 +37,21 @@ function createNewFileFromImage(image: HTMLImageElement, fileName: string, fileT
     }, fileType, 1));
 }
 
+export interface ResizedCroppedImage {
+    dataUrl: string;
+    sourceWidth: number;
+    sourceHeight: number;
+    cropX: number;
+    cropY: number;
+    cropSize: number;
+}
+
 /** Crops to a square using a 0-100 position along the overlong axis (50 centers), then sizes for device pixels without upscaling. */
-export async function createResizedCroppedImageDataUrl(
+export async function createResizedCroppedImage(
     imageUrl: string,
     targetSize: number,
     position: number = 50
-): Promise<string> {
+): Promise<ResizedCroppedImage> {
     if (!Number.isFinite(targetSize) || targetSize <= 0) {
         throw new Error('Image target size must be a positive number.');
     }
@@ -79,7 +88,14 @@ export async function createResizedCroppedImageDataUrl(
         }
 
         context.drawImage(image, cropX, cropY, cropSize, cropSize, 0, 0, outputSize, outputSize);
-        return canvas.toDataURL('image/png');
+        return {
+            dataUrl: canvas.toDataURL('image/png'),
+            sourceWidth,
+            sourceHeight,
+            cropX,
+            cropY,
+            cropSize
+        };
     } finally {
         image.onload = null;
         image.onerror = null;

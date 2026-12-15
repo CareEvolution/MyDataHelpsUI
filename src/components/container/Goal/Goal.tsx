@@ -3,7 +3,7 @@ import './Goal.css';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowsRotate, faStar } from '@fortawesome/free-solid-svg-icons';
-import { ColorDefinition, createResizedCroppedImageDataUrl, resolveColor, SingleValueProvider, useInitializeView } from '../../../helpers';
+import { ColorDefinition, createResizedCroppedImage, ResizedCroppedImage, resolveColor, SingleValueProvider, useInitializeView } from '../../../helpers';
 import { LayoutContext } from '../../presentational';
 import { IconDefinition } from '@fortawesome/fontawesome-common-types';
 import { createPreviewValueProvider, GoalPreviewState } from './Goal.previewData';
@@ -286,10 +286,16 @@ interface GoalImageChartProps {
     offSegmentColor: string;
 }
 
+interface ImageRendering {
+    src: string;
+    position?: number;
+    resizedCroppedImage: ResizedCroppedImage;
+}
+
 function GoalImageChart(props: GoalImageChartProps) {
     const { image, variant, segmentCount, earnedCount, onSegmentColor, offSegmentColor } = props;
 
-    const [imageRendering, setImageRendering] = useState<{ src: string; position?: number; renderedSrc: string; }>();
+    const [imageRendering, setImageRendering] = useState<ImageRendering>();
     const [imageLoadError, setImageLoadError] = useState<{ src: string; error: Error }>();
 
     const center = 50;
@@ -301,12 +307,12 @@ function GoalImageChart(props: GoalImageChartProps) {
         setImageLoadError(undefined);
 
         let cancelled = false;
-        createResizedCroppedImageDataUrl(image.src, 80, image.position).then(renderedSrc => {
+        createResizedCroppedImage(image.src, 80, image.position).then(resizedImage => {
             if (cancelled) return;
             setImageRendering({
                 src: image.src,
                 position: image.position,
-                renderedSrc
+                resizedCroppedImage: resizedImage
             });
         }).catch(error => {
             if (cancelled) return;
@@ -338,10 +344,8 @@ function GoalImageChart(props: GoalImageChartProps) {
         return `M ${pointAt(outerRadius, startAngle)} A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${pointAt(outerRadius, endAngle)} L ${pointAt(innerRadius, endAngle)} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${pointAt(innerRadius, startAngle)} Z`;
     };
 
-    const imageData = imageRendering?.src === image.src && Object.is(imageRendering.position, image.position) ? imageRendering : undefined;
     const imageFailed = imageLoadError?.src === image.src;
-    const imageReady = !!imageData && !imageFailed;
-    const renderedImageSrc = imageData?.renderedSrc;
+    const imageReady = !imageFailed && imageRendering?.src === image.src && Object.is(imageRendering.position, image.position);
 
     const segmentPaths = Array.from({ length: segmentCount }, (_, index) => getImageSegmentPath(index));
     const isComplete = segmentCount > 0 && earnedCount === segmentCount && (imageReady || imageFailed);
@@ -439,7 +443,7 @@ function GoalImageChart(props: GoalImageChartProps) {
                     >
                         {imageFailed && <path d={path} fill={onSegmentColor} />}
                         {imageReady && <image
-                            href={renderedImageSrc}
+                            href={imageRendering.resizedCroppedImage.dataUrl}
                             x="0" y="0" width="100" height="100"
                             preserveAspectRatio="none"
                             clipPath={`url(#${imageChartClipId}-segment-${index})`}
@@ -450,12 +454,17 @@ function GoalImageChart(props: GoalImageChartProps) {
         </>;
     };
 
-    const renderCompletedImage = () => {
+    const renderCompletedImage = (completedImage: ResizedCroppedImage) => {
+        const cropScale = 100 / completedImage.cropSize;
+
         return <image
             key="complete-image"
             className="mdhui-goal-image-complete-image completion-fade-in"
-            href={renderedImageSrc}
-            x="0" y="0" width="100" height="100"
+            href={image.src}
+            x={-completedImage.cropX * cropScale}
+            y={-completedImage.cropY * cropScale}
+            width={completedImage.sourceWidth * cropScale}
+            height={completedImage.sourceHeight * cropScale}
             preserveAspectRatio="none"
             clipPath={`url(#${imageChartClipId}-complete)`}
             style={{ animationDelay: completionArtworkDelay }}
@@ -563,7 +572,7 @@ function GoalImageChart(props: GoalImageChartProps) {
         >
             {renderSvgDefinitions()}
             {renderProgressWedges()}
-            {isComplete && imageReady && renderCompletedImage()}
+            {isComplete && imageReady && renderCompletedImage(imageRendering.resizedCroppedImage)}
             {isComplete && imageFailed && renderCompletedCheckmark()}
             {renderProgressOutline()}
             {isComplete && renderCompletionRings()}
