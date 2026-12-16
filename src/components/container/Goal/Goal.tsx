@@ -190,6 +190,7 @@ export default function Goal(props: GoalProps) {
                 earnedCount={Math.min(Math.floor(scaledNumerator), data.length)}
                 onSegmentColor={onSegmentColor}
                 offSegmentColor={offSegmentColor}
+                loadingIndicatorColor={loadingIndicatorColor}
                 loading={loading}
             />;
         }
@@ -290,6 +291,7 @@ interface GoalImageChartProps {
     earnedCount: number;
     onSegmentColor: string;
     offSegmentColor: string;
+    loadingIndicatorColor: string;
     loading: boolean;
 }
 
@@ -300,7 +302,8 @@ interface ImageRendering {
 }
 
 function GoalImageChart(props: GoalImageChartProps) {
-    const { image, variant, segmentCount, earnedCount, onSegmentColor, offSegmentColor } = props;
+    const { image, variant, segmentCount, earnedCount, onSegmentColor, offSegmentColor, loadingIndicatorColor } = props;
+    const layoutContext = useContext(LayoutContext);
 
     const [imageRendering, setImageRendering] = useState<ImageRendering>();
     const [imageLoadError, setImageLoadError] = useState<{ src: string; error: Error }>();
@@ -356,7 +359,7 @@ function GoalImageChart(props: GoalImageChartProps) {
 
     const segmentPaths = Array.from({ length: segmentCount }, (_, index) => getImageSegmentPath(index));
     const isComplete = segmentCount > 0 && earnedCount === segmentCount && (imageReady || imageFailed);
-    const showLoadingIndication = props.loading && variant === 'chart-only' && !isComplete;
+    const showLoadingIndication = props.loading && variant === 'chart-only';
 
     const accessibilityLabel = imageFailed
         ? 'Progress image unavailable; earned segments are shown in the progress color.'
@@ -373,7 +376,6 @@ function GoalImageChart(props: GoalImageChartProps) {
 
     const imageChartClipId = `mdhui-goal-image-${useId().replace(/:/g, '')}`;
     const dividerMaskId = `${imageChartClipId}-dividers`;
-    const loadingOutlineMaskId = `${imageChartClipId}-loading-outline`;
 
     const renderSvgDefinitions = () => {
         return <defs>
@@ -400,19 +402,6 @@ function GoalImageChart(props: GoalImageChartProps) {
                     />;
                 })}
             </mask>
-            {showLoadingIndication && <mask
-                id={loadingOutlineMaskId}
-                x="0" y="0" width="100" height="100"
-                maskUnits="userSpaceOnUse"
-                maskContentUnits="userSpaceOnUse"
-            >
-                <rect x="0" y="0" width="100" height="100" fill="white" />
-                <circle
-                    className="mdhui-goal-image-loading-cutout"
-                    cx={center} cy={center} r="47"
-                    transform="rotate(-100 50 50)"
-                />
-            </mask>}
             {segmentPaths.map((path, index) => <clipPath
                 key={`segment-${index}`}
                 id={`${imageChartClipId}-segment-${index}`}
@@ -517,7 +506,6 @@ function GoalImageChart(props: GoalImageChartProps) {
         return <circle
             className={`mdhui-goal-image-outline${isComplete ? ' completion-fade-out' : ''}`}
             cx="50" cy="50" r="47"
-            mask={showLoadingIndication ? `url(#${loadingOutlineMaskId})` : undefined}
             style={isComplete ? { animationDelay: completionTransitionDelay } : undefined}
         />;
     };
@@ -602,5 +590,10 @@ function GoalImageChart(props: GoalImageChartProps) {
             {isComplete && renderCompletionRings()}
             {isComplete && image.completeText && renderCompletionRibbon()}
         </svg>
+        {showLoadingIndication && <div className={`mdhui-goal-image-loading-overlay ${layoutContext.colorScheme}`} aria-hidden="true">
+            <div className="mdhui-goal-image-loading-indicator">
+                <FontAwesomeSvgIcon icon={faArrowsRotate} spin style={{ color: loadingIndicatorColor }} />
+            </div>
+        </div>}
     </div>;
 }
