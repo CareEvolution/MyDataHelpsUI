@@ -73,9 +73,11 @@ export default function Goal(props: GoalProps) {
     const [loading, setLoading] = useState<boolean>(true);
     const [value, setValue] = useState<number>(0);
 
-    useInitializeView(() => {
+    useInitializeView(event => {
         setLoading(true);
-        setValue(0);
+        if (!event) {
+            setValue(0);
+        }
 
         if (props.previewState === 'loading') {
             return;

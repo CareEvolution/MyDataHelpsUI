@@ -2,13 +2,13 @@
 import { DependencyList, useEffect, useRef } from 'react';
 import debounce from 'lodash/debounce';
 
-export function useInitializeView(initialize: () => void, additionalEvents?: EventName[], dependencies?: DependencyList): void {
+export function useInitializeView(initialize: (event?: EventName) => void, additionalEvents?: EventName[], dependencies?: DependencyList): void {
     const initialized = useRef<boolean>(false);
 
     useEffect(() => {
-        let debouncedInitialize = debounce(() => {
+        const debouncedInitialize = debounce((event?: EventName) => {
             initialized.current = true;
-            initialize();
+            initialize(event);
         }, 500);
 
         if (!initialized.current) {
@@ -17,16 +17,17 @@ export function useInitializeView(initialize: () => void, additionalEvents?: Eve
             initialize();
         }
 
-        MyDataHelps.on('applicationDidBecomeVisible', debouncedInitialize);
-        additionalEvents?.forEach(additionalEvent => {
-            MyDataHelps.on(additionalEvent, debouncedInitialize);
+        const eventNames: EventName[] = ['applicationDidBecomeVisible', ...(additionalEvents ?? [])];
+        const eventListeners = eventNames.map(eventName => {
+            const listener = () => debouncedInitialize(eventName);
+            MyDataHelps.on(eventName, listener);
+            return { eventName, listener };
         });
 
         return () => {
             debouncedInitialize.cancel();
-            MyDataHelps.off('applicationDidBecomeVisible', debouncedInitialize);
-            additionalEvents?.forEach(additionalEvent => {
-                MyDataHelps.off(additionalEvent, debouncedInitialize);
+            eventListeners.forEach(({ eventName, listener }) => {
+                MyDataHelps.off(eventName, listener);
             });
         };
     }, dependencies ?? []);
