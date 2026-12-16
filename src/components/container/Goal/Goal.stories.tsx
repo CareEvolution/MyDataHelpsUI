@@ -2,7 +2,7 @@
 import Goal, { GoalColorConfiguration } from './Goal';
 import { Grid, Layout } from '../../presentational';
 import { Meta, StoryObj } from '@storybook/react';
-import { faBicycle, faCalendarDays, faDog, faHeartbeat, faListCheck, faMicrochip, faSquarePollHorizontal, faUserDoctor, faWandSparkles } from '@fortawesome/free-solid-svg-icons';
+import { faBicycle, faCalendarDays, faDog, faHeartbeat, faListCheck, faSquarePollHorizontal, faUserDoctor, faWandSparkles } from '@fortawesome/free-solid-svg-icons';
 import { ColorDefinition, createCustomFieldIntegerValueProvider, createRandomIntegerValueProvider, createStaticIntegerValueProvider } from '../../../helpers';
 import { argTypesToHide } from '../../../../.storybook/helpers';
 
@@ -15,7 +15,7 @@ const meta: Meta<React.ComponentProps<typeof Goal>> = {
 };
 export default meta;
 
-type GoalDefaultStoryArgs = Omit<React.ComponentProps<typeof Goal>, 'progressImage'> & {
+type GoalDefaultStoryArgs = React.ComponentProps<typeof Goal> & {
     colorScheme: 'auto' | 'light' | 'dark';
     iconType: 'default' | 'custom';
     parentCursor: 'default' | 'pointer' | 'crosshair';
@@ -69,7 +69,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         },
         imageSrc: {
             name: 'image source',
-            control: 'text',
+            control: 'text'
         },
         imageAlt: {
             name: 'image description',
@@ -149,7 +149,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
             control: 'color'
         },
         ...argTypesToHide([
-            'valueProvider', 'icon', 'style', 'innerRef'
+            'progressImage', 'valueProvider', 'icon', 'style', 'innerRef'
         ])
     },
     render: args => {
@@ -165,6 +165,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
                         completeText: imageCompleteText || undefined
                     } : undefined}
                     icon={args.iconType === 'custom' ? faHeartbeat : undefined}
+                    valueProvider={createRandomIntegerValueProvider(10)}
                 />
             </div>
         </Layout>;

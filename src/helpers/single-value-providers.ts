@@ -6,7 +6,12 @@ export type SingleValueProviderType = 'static integer' | 'random integer' | 'cus
 
 export abstract class SingleValueProvider<T> {
     protected constructor(public type: SingleValueProviderType) {
-    };
+    }
+
+    /** Returns a key based on the provider type; subclasses can include configuration in the key. */
+    getKey(): string {
+        return JSON.stringify([this.type]);
+    }
 
     abstract getValue(): Promise<T | undefined>;
 }
@@ -14,6 +19,10 @@ export abstract class SingleValueProvider<T> {
 export class StaticIntegerValueProvider extends SingleValueProvider<number> {
     constructor(public staticValue: number) {
         super('static integer');
+    }
+
+    getKey(): string {
+        return JSON.stringify([this.type, this.staticValue]);
     }
 
     getValue(): Promise<number | undefined> {
@@ -26,6 +35,10 @@ export class RandomIntegerValueProvider extends SingleValueProvider<number> {
         super('random integer');
     }
 
+    getKey(): string {
+        return JSON.stringify([this.type, this.maxValue]);
+    }
+
     getValue(): Promise<number | undefined> {
         return Promise.resolve(Math.floor(Math.random() * (this.maxValue + 1)));
     }
@@ -34,6 +47,10 @@ export class RandomIntegerValueProvider extends SingleValueProvider<number> {
 export class CustomFieldIntegerValueProvider extends SingleValueProvider<number> {
     constructor(public customField: string) {
         super('custom field integer');
+    }
+
+    getKey(): string {
+        return JSON.stringify([this.type, this.customField]);
     }
 
     async getValue(): Promise<number | undefined> {
@@ -54,17 +71,21 @@ export class CustomFieldIntegerValueProvider extends SingleValueProvider<number>
 
 export class DaysWithDataValueProvider extends SingleValueProvider<number> {
     constructor(public dataType: string, public daysInPast: number) {
-        if(daysInPast < 0) {
+        if (daysInPast < 0) {
             throw new Error('daysInPast must be a non-negative number');
         }
         super('days with data');
+    }
+
+    getKey(): string {
+        return JSON.stringify([this.type, this.dataType, this.daysInPast]);
     }
 
     async getValue(): Promise<number | undefined> {
         const today = startOfToday();
         const startDate = subDays(today, this.daysInPast);
         const data = await queryDailyData(this.dataType, startDate, today);
-        if(!data || data.length === 0) {
+        if (!data || data.length === 0) {
             return 0;
         }
         return Object.keys(data).reduce((daysWithData, dayKey) => daysWithData + (data[dayKey] > 0 ? 1 : 0), 0);
