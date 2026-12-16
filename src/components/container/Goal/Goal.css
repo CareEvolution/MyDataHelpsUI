@@ -97,6 +97,16 @@
     stroke-width: 2;
 }
 
+.mdhui-goal-image-loading-cutout {
+    fill: none;
+    stroke: #000;
+    stroke-dasharray: 9 286.31;
+    stroke-dashoffset: 0;
+    stroke-linecap: round;
+    stroke-width: 3;
+    animation: mdhui-goal-image-loading-cutout 1060ms linear infinite;
+}
+
 .mdhui-goal-image-outline.complete {
     stroke-dasharray: none;
     stroke-dashoffset: 0;
@@ -132,6 +142,24 @@
 
     to {
         opacity: 0;
+    }
+}
+
+@keyframes mdhui-goal-image-loading-cutout {
+    0% {
+        stroke-dashoffset: 0;
+    }
+
+    30.19% {
+        stroke-dashoffset: -14.77;
+    }
+
+    69.81% {
+        stroke-dashoffset: -280.54;
+    }
+
+    100% {
+        stroke-dashoffset: -295.31;
     }
 }
 
@@ -219,6 +247,10 @@
     .mdhui-goal-image-complete-shimmer {
         animation: none;
     }
+
+    .mdhui-goal-image-loading-cutout {
+        animation: none;
+    }
 }
 
 .mdhui-goal-chart-icon-wrapper {
@@ -235,6 +267,10 @@
 
 .mdhui-goal-chart-icon {
     font-size: 34px;
+}
+
+.mdhui-goal-chart-icon.loading {
+    font-size: 28px;
 }
 
 .mdhui-goal-chart-icon.compact {
