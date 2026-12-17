@@ -90,7 +90,7 @@ export default function Goal(props: GoalProps) {
             setValue(Math.max(0, Math.min(value ?? 0, props.maxValue)));
             setLoading(false);
         });
-    }, [], [props.previewState, props.targetValue, props.maxValue, props.valueProvider.getKey()]);
+    }, [], [props.previewState, props.targetValue, props.maxValue, props.valueProvider?.getKey()]);
 
     const defaultColor = 'var(--mdhui-text-color-3)';
     const defaultInProgressColor = 'var(--mdhui-color-primary-text)';

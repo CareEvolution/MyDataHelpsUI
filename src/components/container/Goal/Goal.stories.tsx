@@ -19,22 +19,12 @@ type GoalDefaultStoryArgs = React.ComponentProps<typeof Goal> & {
     colorScheme: 'auto' | 'light' | 'dark';
     iconType: 'default' | 'custom';
     parentCursor: 'default' | 'pointer' | 'crosshair';
-    progressDisplay: 'segments' | 'image';
-    imageSrc: string;
-    imageAlt: string;
-    imagePosition: number;
-    imageCompleteText: string;
 };
 
 export const Default: StoryObj<GoalDefaultStoryArgs> = {
     args: {
         colorScheme: 'auto',
         variant: 'default' as any,
-        progressDisplay: 'segments',
-        imageSrc: 'https://assets.careevolutionapps.com/MDH-UI/explore-game/places/preview/image.webp',
-        imageAlt: 'A mossy waterfall',
-        imagePosition: 50,
-        imageCompleteText: '+1000',
         previewState: 'complete',
         label: 'Days Wearing Fitness Tracker',
         description: 'Here is a description about days wearing a fitness tracker.',
@@ -61,33 +51,6 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
             control: 'radio',
             options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
-        },
-        progressDisplay: {
-            name: 'progress display',
-            control: 'radio',
-            options: ['segments', 'image']
-        },
-        imageSrc: {
-            name: 'image source',
-            control: 'text'
-        },
-        imageAlt: {
-            name: 'image description',
-            control: 'text'
-        },
-        imagePosition: {
-            name: 'image position',
-            description: '0 biases toward the top or left, 50 centers, and 100 biases toward the bottom or right.',
-            control: {
-                type: 'range',
-                min: 0,
-                max: 100,
-                step: 1
-            }
-        },
-        imageCompleteText: {
-            name: 'image completion text',
-            control: 'text'
         },
         previewState: {
             name: 'state',
@@ -153,21 +116,80 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         ])
     },
     render: args => {
-        const { progressDisplay, imageSrc, imageAlt, imagePosition, imageCompleteText, ...goalArgs } = args;
         return <Layout colorScheme={args.colorScheme}>
             <div style={{ cursor: args.parentCursor }}>
                 <Goal
-                    {...goalArgs}
-                    progressImage={progressDisplay === 'image' ? {
-                        src: imageSrc,
-                        alt: imageAlt,
-                        position: imagePosition,
-                        completeText: imageCompleteText || undefined
-                    } : undefined}
+                    {...args}
                     icon={args.iconType === 'custom' ? faHeartbeat : undefined}
-                    valueProvider={createCustomFieldIntegerValueProvider('ExploreGameBonusPointChallengeProgress')}
                 />
             </div>
+        </Layout>;
+    }
+};
+
+type GoalProgressImageStoryArgs = React.ComponentProps<typeof Goal> & {
+    progressImageDescription: string;
+    progressImagePosition: number;
+    progressImageCompleteText: string;
+};
+
+export const ProgressImage: StoryObj<GoalProgressImageStoryArgs> = {
+    args: {
+        previewState: 'complete',
+        progressImageDescription: 'A mossy waterfall',
+        progressImagePosition: 50,
+        progressImageCompleteText: '+1000',
+        completedColor: '#aa8737'
+    },
+    argTypes: {
+        previewState: {
+            name: 'state',
+            control: 'radio',
+            options: ['loading', 'not started', 'in progress', 'complete']
+        },
+        progressImageDescription: {
+            name: 'image description',
+            control: 'text'
+        },
+        progressImagePosition: {
+            name: 'image position',
+            description: '0 biases toward the top or left, 50 centers, and 100 biases toward the bottom or right.',
+            control: {
+                type: 'range',
+                min: 0,
+                max: 100,
+                step: 1
+            }
+        },
+        progressImageCompleteText: {
+            name: 'image completion text',
+            control: 'text'
+        },
+        completedColor: {
+            name: 'completed color',
+            control: 'color'
+        },
+        ...argTypesToHide([
+            'variant', 'progressImage', 'label', 'description', 'targetValue', 'maxValue', 'maxSegments',
+            'notStartedColor', 'inProgressColor', 'loadingIndicatorColor', 'progressBarColor', 'progressBarBackgroundColor',
+            'valueProvider', 'icon', 'style', 'innerRef'
+        ])
+    },
+    render: args => {
+        return <Layout colorScheme="auto">
+            <Goal
+                {...args}
+                variant="chart-only"
+                progressImage={{
+                    src: 'https://assets.careevolutionapps.com/MDH-UI/explore-game/places/preview/image.webp',
+                    alt: args.progressImageDescription,
+                    position: args.progressImagePosition,
+                    completeText: args.progressImageCompleteText || undefined
+                }}
+                targetValue={11}
+                maxValue={11}
+                maxSegments={11}
+            />
         </Layout>;
     }
 };
@@ -335,7 +357,6 @@ export const AdvancedColors: StoryObj<GoalAdvancedColorStoryArgs> = {
                 notStartedColor={notStartedColors}
                 inProgressColor={inProgressColors}
                 completedColor={completedColors}
-                valueProvider={createRandomIntegerValueProvider(10)}
             />
         </Layout>;
     }
