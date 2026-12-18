@@ -118,7 +118,7 @@ export default function ExploreGameRevealView(props: ExploreGameRevealViewProps)
             <NavigationBar
                 backgroundColor={'transparent'}
                 navigationBarRight={
-                    <UnstyledButton className="mdhui-explore-game-reveal-close-button-wrapper" onClick={dismiss}>
+                    <UnstyledButton className="mdhui-explore-game-reveal-close-button-wrapper" onClick={dismiss} title={language('close')}>
                         <div className="mdhui-explore-game-reveal-close-button"><FontAwesomeSvgIcon icon={faXmark} /></div>
                     </UnstyledButton>
                 }
