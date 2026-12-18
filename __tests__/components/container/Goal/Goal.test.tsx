@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import type { EventName } from '@careevolution/mydatahelps-js';
-import Goal from '../../../../src/components/container/Goal/Goal';
+import Goal, { GoalProps } from '../../../../src/components/container/Goal/Goal';
 import { createResizedCroppedImage } from '../../../../src/helpers';
 
 jest.mock('../../../../src/helpers', () => ({
@@ -49,7 +49,7 @@ const croppedImage = {
     cropSize: 200
 };
 
-function goalProps(value: number) {
+function goalProps(value: number): GoalProps {
     return {
         label: 'Goal',
         targetValue: 3,
@@ -129,5 +129,29 @@ describe('Goal rendering', () => {
         expect(completeImage?.getAttribute('y')).toBe('0');
         expect(completeImage?.getAttribute('width')).toBe('150');
         expect(completeImage?.getAttribute('height')).toBe('100');
+    });
+
+    it('Should expose chart-only progress accessibly and omit the value while loading.', async () => {
+        let resolveValue!: (value: number) => void;
+        const props = goalProps(2);
+        props.valueProvider.getValue = () => new Promise(resolve => {
+            resolveValue = resolve;
+        });
+
+        const { container } = render(<Goal {...props} variant="chart-only" />);
+        const progressbar = container.querySelector('[role="progressbar"]');
+
+        expect(progressbar?.getAttribute('aria-label')).toBe('Goal');
+        expect(progressbar?.getAttribute('aria-valuemin')).toBe('0');
+        expect(progressbar?.getAttribute('aria-valuemax')).toBe('3');
+        expect(progressbar?.hasAttribute('aria-valuenow')).toBe(false);
+        expect(progressbar?.getAttribute('aria-busy')).toBe('true');
+
+        resolveValue(2);
+
+        await waitFor(() => {
+            expect(progressbar?.getAttribute('aria-valuenow')).toBe('2');
+            expect(progressbar?.getAttribute('aria-busy')).toBe('false');
+        });
     });
 });

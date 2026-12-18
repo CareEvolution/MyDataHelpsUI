@@ -268,7 +268,17 @@ export default function Goal(props: GoalProps) {
     }
 
     if (props.variant === 'chart-only') {
-        return <div className="mdhui-goal chart-only" style={props.style} ref={props.innerRef}>
+        return <div
+            className="mdhui-goal chart-only"
+            style={props.style}
+            ref={props.innerRef}
+            role="progressbar"
+            aria-label={props.label}
+            aria-valuemin={0}
+            aria-valuemax={denominator}
+            aria-valuenow={loading ? undefined : value}
+            aria-busy={loading}
+        >
             {createChart('chart-only')}
         </div>;
     }
