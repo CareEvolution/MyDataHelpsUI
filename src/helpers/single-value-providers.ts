@@ -8,10 +8,8 @@ export abstract class SingleValueProvider<T> {
     protected constructor(public type: SingleValueProviderType) {
     }
 
-    /** Returns a key based on the provider type; subclasses can include configuration in the key. */
-    getKey(): string {
-        return JSON.stringify([this.type]);
-    }
+    /** Optionally return a unique key that can be used for functionally equivalent comparisons. */
+    getKey?(): string;
 
     abstract getValue(): Promise<T | undefined>;
 }
