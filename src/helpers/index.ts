@@ -6,6 +6,7 @@ export * from './BasicPointsAndBadges';
 export { default as getDayKey } from './get-day-key';
 export * from './get-interval-start';
 export * from './colors';
+export type { BackgroundImageDefinition, OpacityGradient, OpacityGradientStop } from './background-image';
 export * from './blood-pressure-data-providers'
 export * from './query-all-survey-answers';
 export * from './query-latest-survey-answers-by-date';

@@ -3,6 +3,7 @@ import "./Card.css"
 import ShinyOverlay from '../ShinyOverlay/ShinyOverlay';
 import { ColorDefinition, resolveColor } from '../../../helpers/colors';
 import { LayoutContext } from '../Layout';
+import { BackgroundImageDefinition, getBackgroundImageProps } from '../../../helpers/background-image';
 
 export interface CardProps {
 	className?: string;
@@ -11,6 +12,7 @@ export interface CardProps {
 	innerRef?: React.Ref<HTMLDivElement>;
 	variant?: "default" | "subtle" | "highlight";
 	backgroundColor?: ColorDefinition;
+	backgroundImage?: BackgroundImageDefinition;
 	onClick?: () => void;
 	style?: React.CSSProperties;
 }
@@ -27,6 +29,10 @@ export default function (props: CardProps) {
 	if (props.className) {
 		classes.push(props.className);
 	}
+	let backgroundImage = getBackgroundImageProps(props.backgroundImage);
+	if (backgroundImage.className) {
+		classes.push(backgroundImage.className);
+	}
 	let variant = props.variant || "default";
 	classes.push(`mdhui-card-${variant}`);
 	if (variant == "highlight") {
@@ -37,7 +43,7 @@ export default function (props: CardProps) {
 	let backgroundColor = resolveColor(layoutContext?.colorScheme, props.backgroundColor);
 
 	return (
-		<div style={{ ...props.style, backgroundColor: backgroundColor, ...(props.onClick && { cursor: "pointer" }) }} ref={props.innerRef} className={classes.join(" ")} onClick={props.onClick}>
+		<div style={{ ...props.style, ...backgroundImage.style, backgroundColor: backgroundColor, ...(props.onClick && { cursor: "pointer" }) }} ref={props.innerRef} className={classes.join(" ")} onClick={props.onClick}>
 			{props.children}
 			{props.children && variant === "highlight" && <ShinyOverlay />}
 		</div>

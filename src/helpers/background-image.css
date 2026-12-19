@@ -1,0 +1,22 @@
+.mdhui-background-image {
+    isolation: isolate;
+}
+
+.mdhui-background-image::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: var(--mdhui-background-image);
+    background-size: var(--mdhui-background-image-size);
+    background-position: var(--mdhui-background-image-position);
+    background-repeat: no-repeat;
+    opacity: var(--mdhui-background-image-opacity);
+    -webkit-mask-image: var(--mdhui-background-image-mask);
+    mask-image: var(--mdhui-background-image-mask);
+}
