@@ -14,8 +14,8 @@ export interface OpacityGradient {
 
 export interface BackgroundImageDefinition {
     url: string;
-    size?: string;
-    position?: string;
+    size?: CSSProperties["backgroundSize"];
+    position?: CSSProperties["backgroundPosition"];
     opacity?: number;
     mask?: OpacityGradient;
 }
