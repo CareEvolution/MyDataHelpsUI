@@ -396,6 +396,7 @@
     "create-report": "Crear informe",
     "daily": "Diario",
     "daily-overall-experience": "Experiencia general diaria",
+    "day-tracker-summary": "{completed} de {total} días completados",
     "days": "dias",
     "deep-sleep-time": "Tiempo de Sueño Profundo",
     "delete": "Eliminar",

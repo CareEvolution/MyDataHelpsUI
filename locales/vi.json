@@ -396,6 +396,7 @@
     "create-report": "Tạo báo cáo PDF",
     "daily": "Hàng ngày",
     "daily-overall-experience": "Trải nghiệm tổng thể hàng ngày",
+    "day-tracker-summary": "Đã hoàn thành {completed}/{total} ngày",
     "days": "ngày",
     "deep-sleep-time": "Thời gian ngủ sâu",
     "delete": "Xóa",

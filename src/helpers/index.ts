@@ -9,6 +9,7 @@ export * from './colors';
 export type { BackgroundImageDefinition, OpacityGradient, OpacityGradientStop } from './background-image';
 export * from './blood-pressure-data-providers'
 export * from './query-all-survey-answers';
+export * from './query-all-survey-results-v2';
 export * from './query-latest-survey-answers-by-date';
 export * from './Initialization';
 export * from './relative-activity';

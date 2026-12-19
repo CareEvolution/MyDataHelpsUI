@@ -396,6 +396,7 @@
     "create-report": "Creează raport PDF",
     "daily": "Zilnic",
     "daily-overall-experience": "Experiența generală zilnică",
+    "day-tracker-summary": "{completed} din {total} zile finalizate",
     "days": "zile",
     "deep-sleep-time": "Timp de somn profund",
     "delete": "Șterge",
