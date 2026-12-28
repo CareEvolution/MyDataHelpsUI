@@ -2,7 +2,7 @@
 import Goal, { GoalColorConfiguration } from './Goal';
 import { Grid, Layout } from '../../presentational';
 import { Meta, StoryObj } from '@storybook/react';
-import { faBicycle, faCalendarDays, faDog, faHeartbeat, faListCheck, faMicrochip, faSquarePollHorizontal, faUserDoctor, faWandSparkles } from '@fortawesome/free-solid-svg-icons';
+import { faBicycle, faCalendarDays, faDog, faHeartbeat, faListCheck, faSquarePollHorizontal, faUserDoctor, faWandSparkles } from '@fortawesome/free-solid-svg-icons';
 import { ColorDefinition, createCustomFieldIntegerValueProvider, createRandomIntegerValueProvider, createStaticIntegerValueProvider } from '../../../helpers';
 import { argTypesToHide } from '../../../../.storybook/helpers';
 
@@ -49,7 +49,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
         variant: {
             name: 'variant',
             control: 'radio',
-            options: ['default', 'verbose', 'compact'],
+            options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
         },
         previewState: {
@@ -112,7 +112,7 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
             control: 'color'
         },
         ...argTypesToHide([
-            'valueProvider', 'icon', 'style', 'innerRef'
+            'progressImage', 'valueProvider', 'icon', 'style', 'innerRef'
         ])
     },
     render: args => {
@@ -123,6 +123,73 @@ export const Default: StoryObj<GoalDefaultStoryArgs> = {
                     icon={args.iconType === 'custom' ? faHeartbeat : undefined}
                 />
             </div>
+        </Layout>;
+    }
+};
+
+type GoalProgressImageStoryArgs = React.ComponentProps<typeof Goal> & {
+    progressImageDescription: string;
+    progressImagePosition: number;
+    progressImageCompleteText: string;
+};
+
+export const ProgressImage: StoryObj<GoalProgressImageStoryArgs> = {
+    args: {
+        previewState: 'complete',
+        progressImageDescription: 'A mossy waterfall',
+        progressImagePosition: 50,
+        progressImageCompleteText: '+1000',
+        completedColor: '#aa8737'
+    },
+    argTypes: {
+        previewState: {
+            name: 'state',
+            control: 'radio',
+            options: ['loading', 'not started', 'in progress', 'complete']
+        },
+        progressImageDescription: {
+            name: 'image description',
+            control: 'text'
+        },
+        progressImagePosition: {
+            name: 'image position',
+            description: '0 biases toward the top or left, 50 centers, and 100 biases toward the bottom or right.',
+            control: {
+                type: 'range',
+                min: 0,
+                max: 100,
+                step: 1
+            }
+        },
+        progressImageCompleteText: {
+            name: 'image completion text',
+            control: 'text'
+        },
+        completedColor: {
+            name: 'completed color',
+            control: 'color'
+        },
+        ...argTypesToHide([
+            'variant', 'progressImage', 'label', 'description', 'targetValue', 'maxValue', 'maxSegments',
+            'notStartedColor', 'inProgressColor', 'loadingIndicatorColor', 'progressBarColor', 'progressBarBackgroundColor',
+            'valueProvider', 'icon', 'style', 'innerRef'
+        ])
+    },
+    render: args => {
+        return <Layout colorScheme="auto">
+            <Goal
+                {...args}
+                variant="chart-only"
+                progressImage={{
+                    src: 'https://assets.careevolutionapps.com/MDH-UI/explore-game/places/preview/image.webp',
+                    alt: args.progressImageDescription,
+                    position: args.progressImagePosition,
+                    completeText: args.progressImageCompleteText || undefined
+                }}
+                targetValue={11}
+                maxValue={11}
+                maxSegments={11}
+            />
         </Layout>;
     }
 };
@@ -252,7 +319,7 @@ export const AdvancedColors: StoryObj<GoalAdvancedColorStoryArgs> = {
             control: 'color'
         },
         ...argTypesToHide([
-            'variant', 'label', 'description', 'targetValue', 'maxValue', 'valueProvider', 'maxSegments', 'icon',
+            'variant', 'progressImage', 'label', 'description', 'targetValue', 'maxValue', 'valueProvider', 'maxSegments', 'icon',
             'notStartedColor', 'inProgressColor', 'completedColor', 'style', 'innerRef'
         ])
     },
@@ -315,7 +382,7 @@ export const Tiered: StoryObj<GoalTieredStoryArgs> = {
         variant: {
             name: 'variant',
             control: 'radio',
-            options: ['default', 'verbose', 'compact'],
+            options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
         },
         value: {
@@ -327,7 +394,7 @@ export const Tiered: StoryObj<GoalTieredStoryArgs> = {
             }
         },
         ...argTypesToHide([
-            'previewState', 'label', 'description', 'targetValue', 'maxValue', 'valueProvider', 'maxSegments', 'icon',
+            'previewState', 'progressImage', 'label', 'description', 'targetValue', 'maxValue', 'valueProvider', 'maxSegments', 'icon',
             'notStartedColor', 'inProgressColor', 'completedColor', 'loadingIndicatorColor',
             'progressBarColor', 'progressBarBackgroundColor', 'style', 'innerRef'
         ])
@@ -482,11 +549,11 @@ export const Live: StoryObj<GoalLiveStoryArgs> = {
         variant: {
             name: 'variant',
             control: 'radio',
-            options: ['default', 'verbose', 'compact'],
+            options: ['default', 'verbose', 'compact', 'chart-only'],
             mapping: { 'default': undefined }
         },
         ...argTypesToHide([
-            'previewState', 'label', 'description', 'targetValue', 'maxValue', 'valueProvider', 'maxSegments', 'icon',
+            'previewState', 'progressImage', 'label', 'description', 'targetValue', 'maxValue', 'valueProvider', 'maxSegments', 'icon',
             'notStartedColor', 'inProgressColor', 'completedColor', 'loadingIndicatorColor',
             'progressBarColor', 'progressBarBackgroundColor', 'style', 'innerRef'
         ])

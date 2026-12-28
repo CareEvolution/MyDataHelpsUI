@@ -2,31 +2,39 @@
 import { DependencyList, useEffect, useRef } from 'react';
 import debounce from 'lodash/debounce';
 
-export function useInitializeView(initialize: () => void, additionalEvents?: EventName[], dependencies?: DependencyList): void {
+export function useInitializeView(initialize: (events: EventName[]) => void, additionalEvents?: EventName[], dependencies?: DependencyList): void {
     const initialized = useRef<boolean>(false);
+    const pendingEvents = useRef<Set<EventName>>(new Set());
 
     useEffect(() => {
-        let debouncedInitialize = debounce(() => {
+        const debouncedInitialize = debounce(() => {
+            const events = Array.from(pendingEvents.current);
+            pendingEvents.current.clear();
             initialized.current = true;
-            initialize();
+            initialize(events);
         }, 500);
 
         if (!initialized.current) {
             debouncedInitialize();
         } else {
-            initialize();
+            pendingEvents.current.clear();
+            initialize([]);
         }
 
-        MyDataHelps.on('applicationDidBecomeVisible', debouncedInitialize);
-        additionalEvents?.forEach(additionalEvent => {
-            MyDataHelps.on(additionalEvent, debouncedInitialize);
+        const eventNames: EventName[] = ['applicationDidBecomeVisible', ...(additionalEvents ?? [])];
+        const eventListeners = eventNames.map(eventName => {
+            const listener = () => {
+                pendingEvents.current.add(eventName);
+                debouncedInitialize();
+            };
+            MyDataHelps.on(eventName, listener);
+            return { eventName, listener };
         });
 
         return () => {
             debouncedInitialize.cancel();
-            MyDataHelps.off('applicationDidBecomeVisible', debouncedInitialize);
-            additionalEvents?.forEach(additionalEvent => {
-                MyDataHelps.off(additionalEvent, debouncedInitialize);
+            eventListeners.forEach(({ eventName, listener }) => {
+                MyDataHelps.off(eventName, listener);
             });
         };
     }, dependencies ?? []);
