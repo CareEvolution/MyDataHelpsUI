@@ -396,6 +396,7 @@
     "create-report": "Tengeneza Ripoti ya PDF",
     "daily": "Kila Siku",
     "daily-overall-experience": "Uzoefu wa Jumla wa Kila Siku",
+    "day-tracker-summary": "Siku {completed} kati ya {total} zimekamilika",
     "days": "siku",
     "deep-sleep-time": "Muda wa Usingizi Mzito",
     "delete": "Futa",
