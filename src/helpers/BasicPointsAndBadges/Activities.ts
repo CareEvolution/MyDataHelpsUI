@@ -35,5 +35,9 @@ export async function persistPointsAndBadgesState(customField: string, state: Ba
         {
             [customField]: JSON.stringify(state)
         }
-    );
+    ).catch(() => {
+        // If the updated points and badges state fails to persist, we don't want to
+        // interrupt the rendering of that updated state.  The updated state can be
+        // persisted during a subsequent initialization.
+    });
 }
